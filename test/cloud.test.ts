@@ -154,3 +154,25 @@ test('shortly before the token runs out, a new connection takes over without a g
   assert.equal(made[1].client.published.length, 1, 'commands go over the new connection');
   await cloud.close();
 });
+
+test("the account's boxes are announced and subscribed, without any configured", async () => {
+  const made: { client: FakeMqtt }[] = [];
+  const cloud = new CloudClient({
+    token: async () => 'tok',
+    log: quiet,
+    fetch: api,
+    connect: () => {
+      const client = new FakeMqtt();
+      made.push({ client });
+      return client as unknown as MqttClient;
+    },
+  });
+  const announced: unknown[] = [];
+  cloud.on('boxes', (boxes) => announced.push(boxes));
+  await cloud.connect();
+  assert.deepEqual(announced, [[{ name: 'Kinderzimmer', mac: '6c:1d:eb:00:11:22' }]]);
+  made[0].client.connected = true;
+  made[0].client.emit('connect');
+  assert.deepEqual(made[0].client.subscribed, ['external/toniebox/6c:1d:eb:00:11:22/#']);
+  await cloud.close();
+});

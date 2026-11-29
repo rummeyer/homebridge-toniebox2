@@ -21,8 +21,8 @@
 
 ---
 
-Sign in with your **tonies account**, and each of your Tonieboxen 2 becomes an
-accessory in HomeKit: a **light** whose brightness is the **volume**, a
+Sign in with your **tonies account**, and each of your Tonieboxen 2 — found
+in the account, nothing else to enter — becomes an accessory in HomeKit: a **light** whose brightness is the **volume**, a
 **switch** that plays and pauses, two that **skip a chapter**, and the
 **battery**. What the box does — a figure put on, the volume turned at its
 ears, the battery running low — shows in the Home app within a second.
@@ -56,7 +56,9 @@ box, nothing to open up.
 
 ## In the Home app
 
-Each box is an accessory of its own, named as you named it in the settings:
+Each box of your account is an accessory of its own, named as it is in the
+tonies app. Rename it, or any of its tiles, in the Home app as you like: the
+plugin never names them again.
 
 | In HomeKit | |
 |---|---|
@@ -118,18 +120,17 @@ the **email and password** of your tonies account. They stay in Homebridge's
 config; the plugin signs in with them once, and from then on with a token (see
 [Your account](#your-account)).
 
-**2. Your boxes.** **+ Add** each box: a name for HomeKit, and its **MAC
-address** — written any way, with or without colons, in any case. After
-signing in the plugin lists the boxes of your account in the log:
+**2. The Home app.** Restart the child bridge, and add it with its code or QR
+code from the Homebridge UI. The plugin finds the boxes in your account and
+says so in the log:
 
 ```
-[Toniebox 2] Box in the cloud: "Kinderzimmer", MAC 6C1DEB001122
+[Toniebox 2] Box in the account: "Kinderzimmer", MAC 6C1DEB001122
+[Toniebox 2] Added Kinderzimmer.
 ```
 
-so the MAC can be taken from there, or from your router's list of devices.
-
-**3. The Home app.** Restart the child bridge, and add it with its code or QR
-code from the Homebridge UI. Each box appears as an accessory.
+Each one appears as an accessory. A box added to the account later appears
+at the next restart; one no longer in it is removed.
 
 ```json
 {
@@ -137,9 +138,6 @@ code from the Homebridge UI. Each box appears as an accessory.
   "name": "Toniebox 2",
   "username": "you@example.com",
   "password": "…",
-  "boxes": [
-    { "name": "Kinderzimmer", "id": "6C:1D:EB:00:11:22" }
-  ],
   "skipButtons": true
 }
 ```
@@ -150,11 +148,9 @@ code from the Homebridge UI. Each box appears as an accessory.
 |---|---|---|
 | `username` | none | Your tonies account's email |
 | `password` | none | Its password |
-| `boxes` | none | The boxes, each a `name` for HomeKit and an `id` — its MAC address, any way written |
 | `skipButtons` | `true` | Whether each box has the two switches for the next and previous chapter |
 
-Without an account the boxes are added to HomeKit but stay offline, and the
-log says why.
+Without an account there are no boxes, and the log says so.
 
 ## How it works
 
@@ -164,8 +160,9 @@ gets an **access token**, good for five minutes, and a **refresh token**, by
 which it gets the next access token without the password.
 
 **The boxes.** With the access token it asks the tonies API for your
-households and their boxes, once, and takes each box's MAC as the cloud writes
-it.
+households and their boxes, once at each start: each box becomes an
+accessory, known by its MAC, so it keeps its automations however it is
+named. Until the answer comes, the boxes known from before work already.
 
 **The live connection.** The tonies cloud speaks **MQTT 5** over a secure
 WebSocket, at `ici.tonie.cloud`, and the box is connected to it all along. The
@@ -210,13 +207,12 @@ tonies app sends them.
 the account signs in with Apple or Google and has no password. Correct it in
 the settings and restart the child bridge.
 
-**`Box … is not in the account`**: the MAC in the settings is none of the
-account's boxes. The line says which there are; take the MAC from there.
+**`The account has no Toniebox 2`**: the box is set up in another tonies
+account — a partner's, say. Sign in with that one, or invite your account to
+its household in the tonies app.
 
-**`Subscribe error: Not authorized`**: the box's MAC is not one of your
-account's, or written otherwise than the cloud writes it. With the account
-set, the plugin takes it from the cloud; check that the box is in the same
-account, not in another household's.
+**`Subscribe error: Not authorized`**: the cloud does not let this account see
+the box. Check in the tonies app that the box is in one of your households.
 
 **The volume jumps a little**: the box has steps, not percentages — 5 % apart
 on a Toniebox 2 — so 23 % becomes the nearest step. Turn the box once loud at

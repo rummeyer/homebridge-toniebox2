@@ -110,9 +110,16 @@ export class BoxAccessory {
     return pick(this.box.state);
   }
 
+  /**
+   * A service, named only when it is first added: a name given in the Home
+   * app is kept across restarts.
+   */
   private service(type: WithUUID<typeof Service>, name: string, subtype: string): Service {
-    const service =
-      this.accessory.getServiceById(type, subtype) ?? this.accessory.addService(type, name, subtype);
+    const existing = this.accessory.getServiceById(type, subtype);
+    if (existing) {
+      return existing;
+    }
+    const service = this.accessory.addService(type, name, subtype);
     service.setCharacteristic(this.api.hap.Characteristic.Name, name);
     service.addOptionalCharacteristic(this.api.hap.Characteristic.ConfiguredName);
     service.setCharacteristic(this.api.hap.Characteristic.ConfiguredName, name);

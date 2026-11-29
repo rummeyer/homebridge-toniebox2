@@ -9,8 +9,10 @@ import type { TonieClient } from './client.ts';
 import { UnavailableClient } from './client.ts';
 import { parseConfig } from './config.ts';
 import type { PlatformConfig } from './config.ts';
+import type { CloudBox } from './client.ts';
 import { BoxController } from './controller.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
+import { normalizeBoxId } from './topics.ts';
 
 /** How long without a connection before the boxes count as offline. */
 const OFFLINE_AFTER_MS = 30_000;
@@ -26,7 +28,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     raw: HbConfig,
     private readonly api: API,
   ) {
-    this.config = parseConfig(raw, (message) => log.warn(message));
+    this.config = parseConfig(raw);
     if (this.config.username && this.config.password) {
       const auth = new TonieAuth({
         username: this.config.username,
@@ -36,7 +38,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       this.client = new CloudClient({
         token: () => auth.token(),
         expires: () => auth.expires(),
-        boxIds: this.config.boxes.map((b) => b.id),
+        boxIds: () => [...this.cached.values()].map((a) => String(a.context.boxId ?? '')).filter(Boolean),
         log,
       });
     } else {
@@ -44,6 +46,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     }
 
     this.client.on('state', (boxId, change) => this.boxes.get(boxId)?.apply(change));
+    this.client.on('boxes', (boxes) => this.reconcile(boxes));
     // A short break — a reconnect — does not make HomeKit say "not responding":
     // the boxes count as offline only after OFFLINE_AFTER_MS without a connection.
     let offline: NodeJS.Timeout | undefined;
@@ -71,29 +74,67 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     this.cached.set(accessory.UUID, accessory);
   }
 
+  /** The same box keeps the same accessory, and with it its automations. */
+  private uuid(boxId: string): string {
+    return this.api.hap.uuid.generate(`${PLUGIN_NAME}:${boxId}`);
+  }
+
+  /** Puts a box's accessory to work: its controller and its services. */
+  private attach(accessory: PlatformAccessory, boxId: string): void {
+    if (this.boxes.has(boxId)) {
+      return;
+    }
+    let view: BoxAccessory | undefined;
+    const controller = new BoxController(boxId, this.client, (state) => view?.update(state));
+    view = new BoxAccessory(this.api, accessory, controller, this.config.skipButtons);
+    this.boxes.set(boxId, controller);
+  }
+
+  /** Boxes known from before work at once, before the account is asked. */
   private start(): void {
+    if (!this.config.username || !this.config.password) {
+      const stale = [...this.cached.values()];
+      if (stale.length) {
+        this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
+      }
+    }
+    for (const accessory of this.cached.values()) {
+      const boxId = typeof accessory.context.boxId === 'string' ? accessory.context.boxId : '';
+      if (boxId && this.config.username) {
+        this.attach(accessory, boxId);
+      }
+    }
+    this.client.connect().catch((error) => this.log.error(`Could not connect: ${error}`));
+  }
+
+  /** The account's boxes: each one an accessory, those no longer there removed. */
+  private reconcile(boxes: CloudBox[]): void {
     const wanted = new Set<string>();
-    for (const box of this.config.boxes) {
-      const uuid = this.api.hap.uuid.generate(`${PLUGIN_NAME}:${box.id}`);
+    for (const box of boxes) {
+      const boxId = normalizeBoxId(box.mac);
+      const uuid = this.uuid(boxId);
       wanted.add(uuid);
       let accessory = this.cached.get(uuid);
       if (!accessory) {
         accessory = new this.api.platformAccessory(box.name, uuid);
+        accessory.context.boxId = boxId;
         this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+        this.cached.set(uuid, accessory);
         this.log.info(`Added ${box.name}.`);
+      } else if (accessory.context.boxId !== boxId) {
+        accessory.context.boxId = boxId;
+        this.api.updatePlatformAccessories([accessory]);
       }
-      let view: BoxAccessory | undefined;
-      const controller = new BoxController(box.id, this.client, (state) => view?.update(state));
-      view = new BoxAccessory(this.api, accessory, controller, this.config.skipButtons);
-      this.boxes.set(box.id, controller);
+      this.attach(accessory, boxId);
     }
-
     const stale = [...this.cached.values()].filter((a) => !wanted.has(a.UUID));
     if (stale.length) {
       this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
-      this.log.info(`Removed ${stale.map((a) => a.displayName).join(', ')}.`);
+      for (const accessory of stale) {
+        this.cached.delete(accessory.UUID);
+        this.boxes.delete(String(accessory.context.boxId ?? ''));
+      }
+      this.log.info(`Removed ${stale.map((a) => a.displayName).join(', ')}: no longer in the account.`);
     }
-
-    this.client.connect().catch((error) => this.log.error(`Could not connect: ${error}`));
   }
 }

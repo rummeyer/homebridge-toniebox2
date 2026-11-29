@@ -3,28 +3,11 @@ import { test } from 'node:test';
 
 import { parseConfig } from '../src/config.ts';
 
-test('boxes without an ID or with a duplicate ID are left out', () => {
-  const warnings: string[] = [];
-  const config = parseConfig(
-    {
-      boxes: [
-        { name: 'Kinderzimmer', id: ' 6C:1D:EB:00:11:22 ' },
-        { name: 'Ohne' },
-        { name: 'Doppelt', id: '6C1DEB001122' },
-        { id: 'b' },
-      ],
-    },
-    (m) => warnings.push(m),
-  );
-  assert.deepEqual(config.boxes, [
-    { name: 'Kinderzimmer', id: '6C1DEB001122' },
-    { name: 'Toniebox', id: 'B' },
-  ]);
-  assert.equal(warnings.length, 2);
-  assert.equal(config.skipButtons, true);
-});
-
-test('skip buttons can be switched off; no boxes is fine', () => {
-  const config = parseConfig({ skipButtons: false }, () => {});
-  assert.deepEqual(config, { username: '', password: '', boxes: [], skipButtons: false });
+test('account and skip buttons; boxes from an older config are ignored', () => {
+  assert.deepEqual(parseConfig({ username: ' a@example.com ', password: 'p', boxes: [{ id: 'x' }] }), {
+    username: 'a@example.com',
+    password: 'p',
+    skipButtons: true,
+  });
+  assert.deepEqual(parseConfig({ skipButtons: false }), { username: '', password: '', skipButtons: false });
 });

@@ -10,9 +10,11 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 - The HomeKit side for the Toniebox 2: volume as a light, play and pause,
   next and previous chapter, battery; *not responding* while a box is offline.
-- Configuration of several boxes, in `config.json` or the Homebridge UI.
-- The topics and commands the box is controlled with; the box's ID — its MAC
-  address, any separators — follows the first segment of a topic.
+- The boxes found in the tonies account — nothing to enter but the account:
+  each one an accessory, named as in the tonies app, known by its MAC; one no
+  longer in the account removed. Names given in the Home app are kept.
+- The topics and commands the box is controlled with; the box's MAC follows
+  the first segment of a topic.
 - Sign-in with the tonies account (OpenID Connect): a refresh token kept for the
   owner only, renewed before it runs out, a refused login never retried.
 - The connection to the tonies cloud: MQTT 5 over WebSocket, the account's user
@@ -22,8 +24,6 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   connection with a fresh token takes over once it stands — by the refresh
   token, not the password. The boxes count as offline only after 30 seconds
   without a connection.
-- The boxes taken from the account: each MAC as the cloud writes it, a
-  configured MAC only picks the box.
 - The box's state messages read as the box sends them: volume, playback,
   online, battery and charging, headphones; each kind logged once.
 - Volume set in the box's own steps, the scale learned from its reports.

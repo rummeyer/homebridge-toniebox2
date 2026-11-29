@@ -5,7 +5,7 @@ import mqtt from 'mqtt';
 import type { IClientOptions, MqttClient } from 'mqtt';
 
 import { LoginRefused } from './auth.ts';
-import type { BoxState, ClientEvents, TonieClient } from './client.ts';
+import type { BoxState, ClientEvents, CloudBox, TonieClient } from './client.ts';
 import { parseState } from './state.ts';
 import type { Command } from './topics.ts';
 import { normalizeBoxId, parseTopic, wireSubscription, wireTopic } from './topics.ts';
@@ -14,12 +14,6 @@ export const MQTT_URL = 'wss://ici.tonie.cloud:443/';
 export const API_URL = 'https://api.tonie.cloud/v2';
 /** Where the boxes are listed: the same API under two names, tried in turn. */
 export const API_URLS = [API_URL, 'https://api.prod.tcs.toys/v2'];
-
-/** A box as the cloud lists it: its name, and its MAC as the cloud writes it. */
-export interface CloudBox {
-  name: string;
-  mac: string;
-}
 
 /** Picks name and MAC from a box the cloud listed; the field names are guessed. */
 export function cloudBox(raw: Record<string, unknown>): CloudBox | undefined {
@@ -49,7 +43,8 @@ export interface CloudOptions {
   token: () => Promise<string>;
   /** When the token last handed out runs out, ms since the epoch. */
   expires?: () => number;
-  boxIds: string[];
+  /** Boxes known from before — HomeKit's cache — until the account lists its own; read at connecting. */
+  boxIds?: string[] | (() => string[]);
   log: { info(m: string): void; warn(m: string): void; error(m: string): void; debug(m: string): void };
   /** For tests. */
   connect?: (url: string, options: IClientOptions) => MqttClient;
@@ -73,7 +68,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   private everConnected = false;
   private readonly logged = new Set<string>();
   private readonly options: CloudOptions;
-  private readonly boxIds: string[];
+  private boxIds: string[];
   /** Configured ID (normalized) → the ID as the cloud writes it. */
   private readonly wireIds = new Map<string, string>();
   private discovered = false;
@@ -81,12 +76,16 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   constructor(options: CloudOptions) {
     super();
     this.options = options;
-    this.boxIds = options.boxIds.map(normalizeBoxId);
+    this.boxIds = [];
   }
 
   async connect(): Promise<void> {
     if (this.closed) {
       return;
+    }
+    if (!this.discovered) {
+      const known = this.options.boxIds;
+      this.boxIds = (typeof known === 'function' ? known() : (known ?? [])).map(normalizeBoxId);
     }
     try {
       const token = await this.options.token();
@@ -168,16 +167,14 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
         }
       }
       for (const box of found) {
-        this.options.log.info(`Box in the cloud: "${box.name}", MAC ${box.mac}`);
+        this.options.log.info(`Box in the account: "${box.name}", MAC ${box.mac}`);
         this.wireIds.set(normalizeBoxId(box.mac), box.mac);
       }
-      for (const id of this.boxIds) {
-        if (!this.wireIds.has(id)) {
-          this.options.log.warn(
-            `Box ${id} is not in the account${found.length ? `; it has ${found.map((b) => b.mac).join(', ')}` : ''}.`,
-          );
-        }
+      if (!found.length) {
+        this.options.log.warn('The account has no Toniebox 2.');
       }
+      this.boxIds = found.map((b) => normalizeBoxId(b.mac));
+      this.emit('boxes', found);
     } catch (error) {
       this.options.log.warn(`Could not list the boxes: ${error instanceof Error ? error.message : error}`);
     }

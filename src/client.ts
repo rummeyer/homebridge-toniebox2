@@ -16,7 +16,15 @@ export interface BoxState {
   headphones?: boolean;
 }
 
+/** A box as the cloud lists it: its name, and its MAC as the cloud writes it. */
+export interface CloudBox {
+  name: string;
+  mac: string;
+}
+
 export interface ClientEvents {
+  /** The account's boxes, as listed once after signing in. */
+  boxes: [boxes: CloudBox[]];
   /** A box reported a change; only the changed fields are given. */
   state: [boxId: string, change: BoxState];
   connected: [];
