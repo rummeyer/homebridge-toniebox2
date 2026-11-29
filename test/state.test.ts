@@ -38,17 +38,22 @@ test('the formats the box sends', () => {
       'toniebox/playback/state',
       '{"tonie":"8CC0","paused":false,"blocked":false,"ended":false,"contentVersion":1673445177,"chapter":2}',
     ),
-    { playing: true, chapter: 2, contentId: 1673445177, tonie: '8CC0' },
+    { playing: true, figure: true, chapter: 2, contentId: 1673445177, tonie: '8CC0' },
   );
   assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":true,"ended":false}'), {
     playing: false,
+    figure: true,
     tonie: '8CC0',
   });
   assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8cc0","paused":false,"ended":true}'), {
     playing: false,
+    figure: true,
     tonie: '8CC0',
   });
-  assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":null,"paused":false,"ended":false}'), { playing: false });
+  assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":null,"paused":false,"ended":false}'), {
+    playing: false,
+    figure: false,
+  });
   assert.deepEqual(parseState('toniebox/online-state', '{"onlineState":"connected"}'), { online: true });
   assert.deepEqual(parseState('toniebox/metrics/battery', '{"percent":41,"raw":47,"current":-0.209,"status":"discharging"}'), {
     battery: 41,
@@ -57,4 +62,16 @@ test('the formats the box sends', () => {
   assert.deepEqual(parseState('toniebox/metrics/battery', '{"percent":90,"status":"charging"}'), { battery: 90, charging: true });
   assert.deepEqual(parseState('toniebox/metrics/headphones', '{"speaker":{"output":true},"connected":[]}'), { headphones: false });
   assert.deepEqual(parseState('toniebox/metrics/headphones', '{"speaker":{"output":false},"connected":["jack"]}'), { headphones: true });
+});
+
+test('the sleep timer from the bedtime state', () => {
+  assert.deepEqual(parseState('toniebox/app-reply/bedtime-state', '{"stl":{"state":"off","defaultDuration":1800}}'), {
+    sleepTimer: false,
+    sleepTimerDefault: 1800,
+  });
+  assert.deepEqual(
+    parseState('toniebox/app-reply/bedtime-state', '{"stl":{"state":"on","duration":900,"defaultDuration":900,"until":1795980370221}}'),
+    { sleepTimer: true, sleepTimerDefault: 900 },
+  );
+  assert.equal(parseState('toniebox/app-reply/bedtime-state', '{"alarm":{}}'), undefined);
 });

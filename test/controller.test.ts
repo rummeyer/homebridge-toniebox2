@@ -108,3 +108,17 @@ test('setting the chapter light jumps there; the same chapter sends nothing', as
   );
   assert.equal(box.state.chapter, 14);
 });
+
+test("the sleep timer runs for the length set in the tonies app, 30 minutes until known", async () => {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  await box.setSleepTimer(true);
+  box.apply({ sleepTimerDefault: 900 });
+  await box.setSleepTimer(true);
+  await box.setSleepTimer(false);
+  assert.deepEqual(
+    client.sent.map((s) => s.command.payload),
+    [{ state: 'on', duration: 1800 }, { state: 'on', duration: 900 }, { state: 'off' }],
+  );
+  assert.equal(box.state.sleepTimer, false);
+});

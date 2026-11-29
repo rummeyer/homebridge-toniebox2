@@ -66,6 +66,9 @@ plugin never names them again.
 | **Light *Lautstärke*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume |
 | **Light *Kapitel*** | Its brightness is how far the story is: chapter 8 of 14 is 57 %, the last one 100 %. Slide it to jump to the chapter nearest; on and off play and pause |
 | **Switch *Wiedergabe*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
+| **Switch *Schlaf-Timer*** | On while the sleep timer runs. On starts it for the length set in the tonies app — 30 minutes by default — off stops it |
+| **Occupancy sensor *Figur*** | Occupied while a figure stands on the box |
+| **Contact sensor *Online*** | Closed while the box is online, open while it is not |
 | **Switches *Nächstes / Voriges Kapitel*, *Von vorn*** | Skip a chapter forward or back, or start the story over, then turn back off on their own (can be left out) |
 | **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
 
@@ -82,8 +85,15 @@ after 30 seconds without a connection.
 
 ### Ideas for automations
 
-- **Bedtime**: at 19:30 the volume down to 20 %; at 20:00, if it still plays,
-  pause it.
+The **Figur** and **Online** sensors are there to start automations: the Home
+app can start one from a sensor, never from a light or a switch.
+
+- **A story starts**: a figure put on in the evening — the room's light
+  dimmed, the blinds down.
+- **Bedtime**: at 19:30 the volume down to 20 % and the *Schlaf-Timer* on;
+  the box switches itself off when it runs out.
+- **The box went away**: *Online* opens — a notification that it fell out of
+  the Wi-Fi or its battery ran empty.
 - **Quiet at night**: the house's *Good Night* scene sets the box to 10 %, so
   a figure put on at night does not wake anyone.
 - **Leaving home**: when the last person leaves, pause it.
@@ -247,15 +257,15 @@ app: `external/toniebox/6C1DEB001122/volume/state`.
 |---|---|---|
 | `toniebox/app-control/volume` | to the box | `{ "level": 4 }` — a step |
 | `toniebox/app-control/playback` | to the box | `{ "action": "start" \| "pause" \| "next" \| "prev" \| "restart" }`, or `{ "action": "setPosition", "chapter": 8, "ms": 0 }` |
-| `toniebox/app-control/sleep` | to the box | the sleep timer; not used yet |
-| `toniebox/app-control/stl` | to the box | the night light; not used yet |
+| `toniebox/app-control/sleep` | to the box | puts the box to sleep; not used yet |
+| `toniebox/app-control/stl` | to the box | the sleep timer: `{ "state": "on", "duration": 1800 }` (seconds), or `{ "state": "off" }` |
 | `toniebox/app-control/alarm-preview` | to the box | the alarm; not used yet |
 | `toniebox/volume/state` | from the box | `{"level":1,"hardwarePercentage":5}` |
 | `toniebox/playback/state` | from the box | `{"tonie":"…","paused":false,"ended":false,"contentVersion":1673445177,"chapter":2,"chapterDuration":390.0,…}` — `contentVersion` is the audio ID of tonies-json |
 | `toniebox/online-state` | from the box | `{"onlineState":"connected"}` |
 | `toniebox/metrics/battery` | from the box | `{"percent":41,"status":"discharging",…}` |
 | `toniebox/metrics/headphones` | from the box | `{"speaker":{"output":true},"connected":[]}` |
-| `toniebox/app-reply/bedtime-state` | from the box | `{"stl":{"state":"off","defaultDuration":1800}}` |
+| `toniebox/app-reply/bedtime-state` | from the box | `{"stl":{"state":"off","defaultDuration":1800}}` — the sleep timer; `duration` and `until` while it runs |
 
 | | |
 |---|---|

@@ -20,6 +20,12 @@ export interface BoxState {
   contentId?: number;
   /** The tonie on the box, as the box reports it. */
   tonie?: string;
+  /** A figure stands on the box. */
+  figure?: boolean;
+  /** The sleep timer runs. */
+  sleepTimer?: boolean;
+  /** The sleep timer's length as set in the tonies app, in seconds. */
+  sleepTimerDefault?: number;
   charging?: boolean;
   headphones?: boolean;
 }

@@ -12,6 +12,7 @@ export const STATE_TOPICS = {
   online: 'toniebox/online-state',
   battery: 'toniebox/metrics/battery',
   headphones: 'toniebox/metrics/headphones',
+  bedtime: 'toniebox/app-reply/bedtime-state',
   settingsApplied: 'toniebox/settings-applied',
   changedProperties: 'toniebox/changed-properties',
 } as const;
@@ -21,6 +22,7 @@ export const CONTROL_TOPICS = {
   volume: 'toniebox/app-control/volume',
   playback: 'toniebox/app-control/playback',
   sleep: 'toniebox/app-control/sleep',
+  sleepTimer: 'toniebox/app-control/stl',
 } as const;
 
 export type PlaybackAction = 'start' | 'pause' | 'next' | 'prev' | 'restart';
@@ -37,6 +39,14 @@ export function volumeCommand(level: number): Command {
 
 export function playbackCommand(action: PlaybackAction): Command {
   return { topic: CONTROL_TOPICS.playback, payload: { action } };
+}
+
+/** Starts the sleep timer for so many seconds, or stops it. */
+export function sleepTimerCommand(seconds: number | undefined): Command {
+  return {
+    topic: CONTROL_TOPICS.sleepTimer,
+    payload: seconds ? { state: 'on', duration: Math.round(seconds) } : { state: 'off' },
+  };
 }
 
 /** To a chapter's beginning, as the app's chapter list does. */

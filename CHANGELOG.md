@@ -32,3 +32,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   tonies-json, the open catalogue of all tonies, fetched once a week, and for
   a Creative-Tonie from the account's list of Creative-Tonies.
 - A switch *Von vorn*, starting the story over.
+- A switch *Schlaf-Timer*: on starts the box's sleep timer for the length set
+  in the tonies app, off stops it.
+- An occupancy sensor *Figur*, occupied while a figure stands on the box, and
+  a contact sensor *Online*, open while the box is not — both to start
+  automations, which a light or a switch cannot.

@@ -75,11 +75,13 @@ export function parseState(topic: string, payload: string): BoxState | undefined
       if (paused !== undefined) {
         const ended = bool(data, 'ended') ?? false;
         const tonie = data.tonie;
-        const playing = !paused && !ended && tonie !== null && tonie !== undefined && tonie !== '';
+        const figure = typeof tonie === 'string' && tonie !== '';
+        const playing = !paused && !ended && figure;
         const chapter = num(data, 'chapter');
         const contentId = num(data, 'contentVersion');
         return {
           playing,
+          ...('tonie' in data ? { figure } : {}),
           ...(chapter === undefined ? {} : { chapter: Math.round(chapter) }),
           ...(contentId === undefined ? {} : { contentId }),
           ...(typeof tonie === 'string' && tonie ? { tonie: tonie.toUpperCase() } : {}),
@@ -125,6 +127,23 @@ export function parseState(topic: string, payload: string): BoxState | undefined
       }
       const headphones = bool(data, 'connected', 'headphones', 'value');
       return headphones === undefined ? undefined : { headphones };
+    }
+    case STATE_TOPICS.bedtime: {
+      // {"stl":{"state":"off","defaultDuration":1800}}: the sleep timer.
+      const stl = data.stl;
+      if (stl === null || typeof stl !== 'object') {
+        return undefined;
+      }
+      const timer = stl as Record<string, unknown>;
+      const state = text(timer, 'state');
+      const length = num(timer, 'defaultDuration');
+      if (state === undefined && length === undefined) {
+        return undefined;
+      }
+      return {
+        ...(state === undefined ? {} : { sleepTimer: state === 'on' }),
+        ...(length ? { sleepTimerDefault: length } : {}),
+      };
     }
     default:
       return undefined;

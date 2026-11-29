@@ -21,6 +21,9 @@ export class BoxAccessory {
   private readonly volume: Service;
   private readonly playing: Service;
   private readonly chapter: Service;
+  private readonly sleepTimer: Service;
+  private readonly figure: Service;
+  private readonly online: Service;
   private readonly battery: Service;
   private readonly skips: Service[] = [];
 
@@ -66,6 +69,30 @@ export class BoxAccessory {
       .onGet(() => this.read((s) => s.playing ?? false))
       .onSet((value) => box.setPlaying(Boolean(value)));
 
+    // The sleep timer, for the length set in the tonies app.
+    this.sleepTimer = this.service(Service.Switch, 'Schlaf-Timer', 'sleep-timer');
+    this.sleepTimer
+      .getCharacteristic(Characteristic.On)
+      .onGet(() => this.read((s) => s.sleepTimer ?? false))
+      .onSet((value) => box.setSleepTimer(Boolean(value)));
+
+    // A figure on the box: a trigger for automations.
+    this.figure = this.service(Service.OccupancySensor, 'Figur', 'figure');
+    this.figure
+      .getCharacteristic(Characteristic.OccupancyDetected)
+      .onGet(() =>
+        this.read((s) =>
+          s.figure ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
+        ),
+      );
+
+    // Whether the box is online — answered even while it is not, so that going
+    // offline can start an automation, which "not responding" cannot.
+    this.online = this.service(Service.ContactSensor, 'Online', 'online');
+    this.online
+      .getCharacteristic(Characteristic.ContactSensorState)
+      .onGet(() => onlineState(box.state, Characteristic.ContactSensorState));
+
     if (skipButtons) {
       this.skips.push(this.button('Nächstes Kapitel', 'next', () => box.next()));
       this.skips.push(this.button('Voriges Kapitel', 'previous', () => box.previous()));
@@ -108,6 +135,18 @@ export class BoxAccessory {
     }
     if (state.chapter !== undefined || state.chapters !== undefined) {
       this.chapter.updateCharacteristic(Characteristic.Brightness, chapterPercent(state.chapter, state.chapters));
+    }
+    if (state.sleepTimer !== undefined) {
+      this.sleepTimer.updateCharacteristic(Characteristic.On, state.sleepTimer);
+    }
+    if (state.figure !== undefined) {
+      this.figure.updateCharacteristic(
+        Characteristic.OccupancyDetected,
+        state.figure ? Characteristic.OccupancyDetected.OCCUPANCY_DETECTED : Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED,
+      );
+    }
+    if (state.online !== undefined) {
+      this.online.updateCharacteristic(Characteristic.ContactSensorState, onlineState(state, Characteristic.ContactSensorState));
     }
     if (state.battery !== undefined) {
       this.battery.updateCharacteristic(Characteristic.BatteryLevel, state.battery);
@@ -163,6 +202,11 @@ export class BoxAccessory {
       });
     return service;
   }
+}
+
+/** Online is contact, as a closed door: open while the box is offline. */
+function onlineState(state: BoxState, contact: { CONTACT_DETECTED: number; CONTACT_NOT_DETECTED: number }): number {
+  return state.online === false ? contact.CONTACT_NOT_DETECTED : contact.CONTACT_DETECTED;
 }
 
 /** Battery below 20 % and not charging counts as low. */

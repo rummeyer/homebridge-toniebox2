@@ -1,5 +1,8 @@
 import type { BoxState, TonieClient } from './client.ts';
-import { playbackCommand, positionCommand, volumeCommand } from './topics.ts';
+import { playbackCommand, positionCommand, sleepTimerCommand, volumeCommand } from './topics.ts';
+
+/** The sleep timer's length until the box has told its own: the tonies app's default. */
+export const DEFAULT_SLEEP_TIMER_S = 1800;
 
 /** Clamps and rounds a HomeKit percentage. */
 export function clampPercent(value: number): number {
@@ -96,6 +99,12 @@ export class BoxController {
     }
     await this.client.send(this.id, positionCommand(chapter));
     this.apply({ chapter });
+  }
+
+  /** Starts the sleep timer for the length set in the tonies app, or stops it. */
+  async setSleepTimer(on: boolean): Promise<void> {
+    await this.client.send(this.id, sleepTimerCommand(on ? (this.state.sleepTimerDefault ?? DEFAULT_SLEEP_TIMER_S) : undefined));
+    this.apply({ sleepTimer: on });
   }
 
   async restart(): Promise<void> {

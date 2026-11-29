@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { boxSubscription, boxTopic, parseTopic, playbackCommand, volumeCommand } from '../src/topics.ts';
+import { boxSubscription, boxTopic, parseTopic, playbackCommand, sleepTimerCommand, volumeCommand } from '../src/topics.ts';
 
 test('commands use the topics and payloads of the app', () => {
   assert.deepEqual(volumeCommand(40), { topic: 'toniebox/app-control/volume', payload: { level: 40 } });
@@ -34,4 +34,9 @@ test('box topics round-trip', () => {
 
 test('one subscription covers everything a box publishes', () => {
   assert.equal(boxSubscription('6C:1D:EB:00:11:22'), 'external/toniebox/6C1DEB001122/#');
+});
+
+test('the sleep timer as the app starts and stops it', () => {
+  assert.deepEqual(sleepTimerCommand(1800), { topic: 'toniebox/app-control/stl', payload: { state: 'on', duration: 1800 } });
+  assert.deepEqual(sleepTimerCommand(undefined), { topic: 'toniebox/app-control/stl', payload: { state: 'off' } });
 });
