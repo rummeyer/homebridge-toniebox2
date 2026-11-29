@@ -61,7 +61,7 @@ test('signs in with the user ID and the token, and subscribes to each box', asyn
   assert.equal(options.reconnectPeriod, 0);
   client.connected = true;
   client.emit('connect');
-  assert.deepEqual(client.subscribed, ['external/toniebox/6c1deb001122/#']);
+  assert.deepEqual(client.subscribed, ['external/toniebox/6C1DEB001122/#']);
   await cloud.close();
 });
 
@@ -73,11 +73,11 @@ test('state messages become box state; commands are published as JSON', async ()
   const { client } = made[0];
   client.connected = true;
   client.emit('connect');
-  client.emit('message', 'external/toniebox/6c1deb001122/volume/state', Buffer.from('{"level":42}'));
-  client.emit('message', 'external/toniebox/ffffffffffff/volume/state', Buffer.from('{"level":1}'));
-  assert.deepEqual(seen, [['6c1deb001122', { volume: 42 }]]);
-  await cloud.send('6c1deb001122', volumeCommand(30));
-  assert.deepEqual(client.published, [['external/toniebox/6c1deb001122/app-control/volume', '{"level":30}']]);
+  client.emit('message', 'external/toniebox/6C1DEB001122/volume/state', Buffer.from('{"level":42}'));
+  client.emit('message', 'external/toniebox/FFFFFFFFFFFF/volume/state', Buffer.from('{"level":1}'));
+  assert.deepEqual(seen, [['6C1DEB001122', { volume: 42 }]]);
+  await cloud.send('6C1DEB001122', volumeCommand(30));
+  assert.deepEqual(client.published, [['external/toniebox/6C1DEB001122/app-control/volume', '{"level":30}']]);
   await cloud.close();
 });
 
@@ -103,5 +103,5 @@ test('a refusal by the broker stops reconnecting', async () => {
 
 test('sending while offline fails instead of pretending', async () => {
   const { cloud } = setup();
-  await assert.rejects(cloud.send('6c1deb001122', volumeCommand(1)));
+  await assert.rejects(cloud.send('6C1DEB001122', volumeCommand(1)));
 });

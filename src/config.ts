@@ -3,7 +3,7 @@ import { normalizeBoxId } from './topics.ts';
 export interface BoxConfig {
   /** Shown in HomeKit. */
   name: string;
-  /** The box's ID: its MAC address, without separators, in lower case. */
+  /** The box's ID: its MAC address, without separators, in upper case. */
   id: string;
 }
 

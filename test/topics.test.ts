@@ -9,18 +9,18 @@ test('commands use the topics and payloads of the app', () => {
 });
 
 test('the box ID goes after the first segment, normalized', () => {
-  assert.equal(boxTopic('6C:1D:EB:00:11:22', 'toniebox/volume/state'), 'external/toniebox/6c1deb001122/volume/state');
-  assert.equal(boxTopic('6c1deb001122', 'toniebox/app-control/volume'), 'external/toniebox/6c1deb001122/app-control/volume');
+  assert.equal(boxTopic('6C:1D:EB:00:11:22', 'toniebox/volume/state'), 'external/toniebox/6C1DEB001122/volume/state');
+  assert.equal(boxTopic('6C1DEB001122', 'toniebox/app-control/volume'), 'external/toniebox/6C1DEB001122/app-control/volume');
   assert.throws(() => boxTopic('a', 'toniebox'));
 });
 
 test('a topic from the wire splits into box ID and topic', () => {
-  assert.deepEqual(parseTopic('external/toniebox/6c1deb001122/playback/state'), {
-    boxId: '6c1deb001122',
+  assert.deepEqual(parseTopic('external/toniebox/6C1DEB001122/playback/state'), {
+    boxId: '6C1DEB001122',
     topic: 'toniebox/playback/state',
   });
-  assert.deepEqual(parseTopic('toniebox/6c1deb001122/playback/state'), {
-    boxId: '6c1deb001122',
+  assert.deepEqual(parseTopic('toniebox/6C1DEB001122/playback/state'), {
+    boxId: '6C1DEB001122',
     topic: 'toniebox/playback/state',
   });
   assert.equal(parseTopic('toniebox/volume'), undefined, 'too short');
@@ -29,9 +29,9 @@ test('a topic from the wire splits into box ID and topic', () => {
 
 test('box topics round-trip', () => {
   const wire = boxTopic('AA-BB-CC-DD-EE-FF', 'toniebox/metrics/battery');
-  assert.deepEqual(parseTopic(wire), { boxId: 'aabbccddeeff', topic: 'toniebox/metrics/battery' });
+  assert.deepEqual(parseTopic(wire), { boxId: 'AABBCCDDEEFF', topic: 'toniebox/metrics/battery' });
 });
 
 test('one subscription covers everything a box publishes', () => {
-  assert.equal(boxSubscription('6C:1D:EB:00:11:22'), 'external/toniebox/6c1deb001122/#');
+  assert.equal(boxSubscription('6C:1D:EB:00:11:22'), 'external/toniebox/6C1DEB001122/#');
 });

@@ -39,9 +39,9 @@ export function playbackCommand(action: PlaybackAction): Command {
   return { topic: CONTROL_TOPICS.playback, payload: { action } };
 }
 
-/** Box IDs are MAC addresses; written without separators, in lower case. */
+/** Box IDs are MAC addresses; written without separators, in upper case. */
 export function normalizeBoxId(id: string): string {
-  return id.trim().toLowerCase().replace(/[:\-\s]/g, '');
+  return id.trim().toUpperCase().replace(/[:\-\s]/g, '');
 }
 
 /** Where an app finds the boxes' topics. */
