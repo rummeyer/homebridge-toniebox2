@@ -24,8 +24,10 @@
               "required": true
             },
             "id": {
-              "title": "Box ID",
+              "title": "Box ID (MAC address)",
               "type": "string",
+              "placeholder": "6c:1d:eb:00:11:22",
+              "description": "The box's MAC address, e.g. from your router's list of devices. With or without separators.",
               "required": true
             }
           }

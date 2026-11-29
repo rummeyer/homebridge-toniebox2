@@ -1,7 +1,9 @@
+import { normalizeBoxId } from './topics.ts';
+
 export interface BoxConfig {
   /** Shown in HomeKit. */
   name: string;
-  /** The box's ID in the tonies cloud. */
+  /** The box's ID: its MAC address, without separators, in lower case. */
   id: string;
 }
 
@@ -16,7 +18,7 @@ export function parseConfig(raw: Record<string, unknown>, warn: (message: string
   const boxes: BoxConfig[] = [];
   const seen = new Set<string>();
   for (const entry of Array.isArray(raw.boxes) ? raw.boxes : []) {
-    const id = typeof entry?.id === 'string' ? entry.id.trim() : '';
+    const id = typeof entry?.id === 'string' ? normalizeBoxId(entry.id) : '';
     const name = typeof entry?.name === 'string' && entry.name.trim() ? entry.name.trim() : 'Toniebox';
     if (!id) {
       warn(`Box "${name}" has no ID and is left out.`);

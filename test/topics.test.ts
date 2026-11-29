@@ -8,13 +8,22 @@ test('commands use the topics and payloads of the app', () => {
   assert.deepEqual(playbackCommand('pause'), { topic: 'toniebox/app-control/playback', payload: { action: 'pause' } });
 });
 
-test('a topic gets the box prefix, with one slash between', () => {
-  assert.equal(boxTopic('abc', 'toniebox/volume/state'), 'abc/toniebox/volume/state');
-  assert.equal(boxTopic('abc/', 'toniebox/volume/state'), 'abc/toniebox/volume/state');
+test('the box ID goes after the first segment, normalized', () => {
+  assert.equal(boxTopic('6C:1D:EB:00:11:22', 'toniebox/volume/state'), 'toniebox/6c1deb001122/volume/state');
+  assert.equal(boxTopic('6c1deb001122', 'toniebox/app-control/volume'), 'toniebox/6c1deb001122/app-control/volume');
+  assert.throws(() => boxTopic('a', 'toniebox'));
 });
 
-test('a received topic splits into prefix and topic', () => {
-  assert.deepEqual(parseTopic('h1/box9/toniebox/playback/state'), { prefix: 'h1/box9', topic: 'toniebox/playback/state' });
-  assert.equal(parseTopic('toniebox/playback/state'), undefined, 'no prefix');
-  assert.equal(parseTopic('h1/other/thing'), undefined);
+test('a topic from the wire splits into box ID and topic', () => {
+  assert.deepEqual(parseTopic('toniebox/6c1deb001122/playback/state'), {
+    boxId: '6c1deb001122',
+    topic: 'toniebox/playback/state',
+  });
+  assert.equal(parseTopic('toniebox/volume'), undefined, 'too short');
+  assert.equal(parseTopic('setup/status/x'), undefined, 'not a box topic');
+});
+
+test('box topics round-trip', () => {
+  const wire = boxTopic('AA-BB-CC-DD-EE-FF', 'toniebox/metrics/battery');
+  assert.deepEqual(parseTopic(wire), { boxId: 'aabbccddeeff', topic: 'toniebox/metrics/battery' });
 });

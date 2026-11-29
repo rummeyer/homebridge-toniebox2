@@ -1,6 +1,8 @@
 // The topics the tonies app uses to talk to a Toniebox 2 through the tonies
-// cloud (MQTT 5 over WebSocket). Each topic is prefixed with an identifier
-// for the box; how that prefix is formed is not known yet, so it is passed in.
+// cloud (MQTT 5 over WebSocket). On the wire the box's ID — its MAC address —
+// follows the first segment: toniebox/volume/state for the box 6c… is
+// toniebox/6c…/volume/state. TeddyCloud's broker for the Toniebox 2 uses the
+// same layout (toniebox/{mac}/settings/request, …/fresh-tonies).
 
 /** Topics the box publishes its state on. */
 export const STATE_TOPICS = {
@@ -22,7 +24,7 @@ export const CONTROL_TOPICS = {
 
 export type PlaybackAction = 'start' | 'pause' | 'next' | 'prev' | 'restart';
 
-/** A message to publish: the topic below the box prefix, and its JSON payload. */
+/** A message to publish: the topic without the box ID, and its JSON payload. */
 export interface Command {
   topic: string;
   payload: Record<string, unknown>;
@@ -36,19 +38,25 @@ export function playbackCommand(action: PlaybackAction): Command {
   return { topic: CONTROL_TOPICS.playback, payload: { action } };
 }
 
-/** The full topic for a box: its prefix, then the topic. */
-export function boxTopic(prefix: string, topic: string): string {
-  return `${prefix.replace(/\/+$/, '')}/${topic}`;
+/** Box IDs are MAC addresses; written without separators, in lower case. */
+export function normalizeBoxId(id: string): string {
+  return id.trim().toLowerCase().replace(/[:\-\s]/g, '');
 }
 
-/**
- * Splits a received topic into the box prefix and the known topic behind it,
- * or returns undefined for a topic that is none of ours.
- */
-export function parseTopic(full: string): { prefix: string; topic: string } | undefined {
-  const at = full.indexOf('toniebox/');
-  if (at <= 0) {
+/** The topic on the wire: the box ID after the first segment. */
+export function boxTopic(boxId: string, topic: string): string {
+  const slash = topic.indexOf('/');
+  if (slash <= 0) {
+    throw new Error(`not a box topic: ${topic}`);
+  }
+  return `${topic.slice(0, slash)}/${normalizeBoxId(boxId)}${topic.slice(slash)}`;
+}
+
+/** Splits a topic from the wire into the box ID and the topic without it. */
+export function parseTopic(full: string): { boxId: string; topic: string } | undefined {
+  const parts = full.split('/').filter(Boolean);
+  if (parts.length < 3 || parts[0] !== 'toniebox') {
     return undefined;
   }
-  return { prefix: full.slice(0, at).replace(/\/+$/, ''), topic: full.slice(at) };
+  return { boxId: parts[1], topic: [parts[0], ...parts.slice(2)].join('/') };
 }
