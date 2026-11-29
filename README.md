@@ -68,7 +68,7 @@ plugin never names them again.
 | **Switch *Wiedergabe*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
 | **Switch *Schlaf-Timer*** | On while the sleep timer runs. On starts it for the length set in the tonies app — 30 minutes by default — off stops it |
 | **Occupancy sensor *Figur*** | Occupied while a figure stands on the box |
-| **Contact sensor *Online*** | Closed while the box is online, open while it is not |
+| **Occupancy sensor *Online*** | Occupied while the box is online, free while it is not |
 | **Switches *Nächstes / Voriges Kapitel*, *Von vorn*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
 | **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
 
@@ -80,7 +80,8 @@ and the bedtime one, hold whatever HomeKit asks for.
 
 While a box is offline — asleep, out of Wi-Fi, its battery empty — it stays
 usable in the Home app with the values it last reported, *Wiedergabe* off;
-only the sensor **Online** opens. A sleeping box cannot be woken from afar,
+only the sensor **Online** turns free. A volume set meanwhile is sent once the
+box is back, instead of the box's own taking its place. A sleeping box cannot be woken from afar,
 not by the tonies app either: press an ear. A short break of the connection
 to the cloud, a minute's Wi-Fi hiccup, does not count: a box counts as offline
 only after 30 seconds without a connection.
@@ -94,7 +95,7 @@ app can start one from a sensor, never from a light or a switch.
   dimmed, the blinds down.
 - **Bedtime**: at 19:30 the volume down to 20 % and the *Schlaf-Timer* on;
   the box switches itself off when it runs out.
-- **The box went away**: *Online* opens — a notification that it fell out of
+- **The box went away**: *Online* turns free — a notification that it fell out of
   the Wi-Fi or its battery ran empty.
 - **Quiet at night**: the house's *Good Night* scene sets the box to 10 %, so
   a figure put on at night does not wake anyone.
@@ -164,7 +165,7 @@ at the next restart; one no longer in it is removed.
 | `skipButtons` | `true` | The switches *Nächstes Kapitel* and *Voriges Kapitel* |
 | `restartButton` | `true` | The switch *Von vorn* |
 | `sleepTimer` | `true` | The switch *Schlaf-Timer* |
-| `onlineSensor` | `true` | The contact sensor *Online* |
+| `onlineSensor` | `true` | The occupancy sensor *Online* |
 
 *Lautstärke*, *Wiedergabe*, *Figur* and the battery are always there; the
 other tiles each box has unless switched off — under *Tiles* in the settings.
@@ -249,7 +250,7 @@ the box. Check in the tonies app that the box is in one of your households.
 on a Toniebox 2 — so 23 % becomes the nearest step. Turn the box once loud at
 its ear, and the plugin learns its scale more exactly.
 
-***Online* stays open**: the box sleeps or is out of Wi-Fi — press an ear —
+***Online* stays free**: the box sleeps or is out of Wi-Fi — press an ear —
 or the Homebridge machine cannot reach the tonies cloud. The log says `No connection
 to the tonies cloud` in the latter case.
 

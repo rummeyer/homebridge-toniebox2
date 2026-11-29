@@ -65,6 +65,25 @@ test('an offline box plays nothing and keeps the rest it last reported', () => {
   assert.deepEqual(box.state, { online: false, playing: false, volume: 40, battery: 60 });
 });
 
+test('a volume set while offline is sent once the box is back', async () => {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.apply({ online: true, volume: 50, volumeLevel: 10 });
+  box.apply({ online: false });
+  await box.setVolume(20);
+  assert.deepEqual(client.sent, []);
+  assert.equal(box.state.volume, 20);
+  // The box wakes with its own volume: HomeKit keeps the wanted one.
+  box.apply({ volume: 50, volumeLevel: 10 });
+  assert.equal(box.state.volume, 20);
+  box.apply({ online: true });
+  await Promise.resolve();
+  assert.deepEqual(client.sent, [{ boxId: 'b1', command: { topic: 'toniebox/app-control/volume', payload: { level: 4 } } }]);
+  box.apply({ online: false });
+  box.apply({ online: true });
+  assert.equal(client.sent.length, 1);
+});
+
 test('percent to step, on the scale the box reports', () => {
   assert.equal(levelFor(100, 20), 20);
   assert.equal(levelFor(5, 20), 1);

@@ -40,7 +40,7 @@
         "default": true
       },
       "onlineSensor": {
-        "title": "Contact sensor \"Online\" — open while the box sleeps",
+        "title": "Occupancy sensor \"Online\" — free while the box sleeps",
         "type": "boolean",
         "default": true
       }

@@ -13,7 +13,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   *Lautstärke*, *Wiedergabe*, *Figur* and the battery are always there.
 - The HomeKit side for the Toniebox 2: volume as a light, play and pause,
   next and previous chapter, battery. A box offline stays responsive with its
-  last values, playback off; the sensor *Online* says it.
+  last values, playback off; the sensor *Online* says it. A volume set
+  meanwhile is sent once the box is back.
 - The boxes found in the tonies account — nothing to enter but the account:
   each one an accessory, named as in the tonies app, known by its MAC; one no
   longer in the account removed. Names given in the Home app are kept.
@@ -39,5 +40,5 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - A switch *Schlaf-Timer*: on starts the box's sleep timer for the length set
   in the tonies app, off stops it.
 - An occupancy sensor *Figur*, occupied while a figure stands on the box, and
-  a contact sensor *Online*, open while the box is not — both to start
+  one *Online*, free while the box is not — both to start
   automations, which a light or a switch cannot.

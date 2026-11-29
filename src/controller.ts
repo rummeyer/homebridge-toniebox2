@@ -45,6 +45,8 @@ export class BoxController {
   maxLevel = DEFAULT_MAX_LEVEL;
   /** The step the scale was learned from: a higher one is more exact. */
   private learnedFrom = 0;
+  /** A volume set while the box was offline, sent once it is back. */
+  private pendingLevel: number | undefined;
 
   readonly id: string;
   private readonly client: TonieClient;
@@ -58,10 +60,25 @@ export class BoxController {
 
   /** Takes a change the box reported. */
   apply(change: BoxState): void {
+    const wasOffline = this.state.online === false;
     Object.assign(this.state, change);
     // An offline box sleeps: it plays nothing until it is woken at its ear.
     if (change.online === false) {
       this.state.playing = false;
+    }
+    // Back online: a volume set meanwhile goes to the box, rather than the
+    // box's own taking its place.
+    if (wasOffline && change.online === true && this.pendingLevel !== undefined) {
+      const level = this.pendingLevel;
+      this.pendingLevel = undefined;
+      this.client.send(this.id, volumeCommand(level)).catch(() => {
+        this.pendingLevel ??= level;
+      });
+    }
+    if (change.volumeLevel !== undefined && this.pendingLevel !== undefined) {
+      // The box's own volume while one waits to be sent: HomeKit keeps showing the wanted one.
+      this.state.volume = Math.round((this.pendingLevel * 100) / this.maxLevel);
+      this.state.volumeLevel = this.pendingLevel;
     }
     if (change.volume !== undefined && change.volume > 0) {
       this.lastVolume = change.volume;
@@ -81,7 +98,12 @@ export class BoxController {
   async setVolume(percent: number): Promise<void> {
     const volume = clampPercent(percent);
     const level = levelFor(volume, this.maxLevel);
-    await this.client.send(this.id, volumeCommand(level));
+    if (this.state.online === false) {
+      this.pendingLevel = level;
+    } else {
+      this.pendingLevel = undefined;
+      await this.client.send(this.id, volumeCommand(level));
+    }
     // Shown as the step it became, until the box confirms.
     this.apply({ volume: Math.round((level * 100) / this.maxLevel), volumeLevel: level });
   }

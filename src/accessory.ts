@@ -89,12 +89,17 @@ export class BoxAccessory {
         ),
       );
 
-    // Whether the box is online: closed while it is, open while it sleeps —
+    // Whether the box is online: occupied while it is, free while it sleeps —
     // a sensor, so that going offline can start an automation.
-    this.online = this.optional(tiles.onlineSensor, Service.ContactSensor, 'Online', 'online');
+    // An older version had it as a contact sensor.
+    const contact = accessory.getServiceById(Service.ContactSensor, 'online');
+    if (contact) {
+      accessory.removeService(contact);
+    }
+    this.online = this.optional(tiles.onlineSensor, Service.OccupancySensor, 'Online', 'online');
     this.online
-      ?.getCharacteristic(Characteristic.ContactSensorState)
-      .onGet(() => onlineState(box.state, Characteristic.ContactSensorState));
+      ?.getCharacteristic(Characteristic.OccupancyDetected)
+      .onGet(() => onlineState(box.state, Characteristic.OccupancyDetected));
 
     this.button(tiles.skipButtons, 'Nächstes Kapitel', 'next', () => box.next());
     this.button(tiles.skipButtons, 'Voriges Kapitel', 'previous', () => box.previous());
@@ -140,7 +145,7 @@ export class BoxAccessory {
       );
     }
     if (state.online !== undefined) {
-      this.online?.updateCharacteristic(Characteristic.ContactSensorState, onlineState(state, Characteristic.ContactSensorState));
+      this.online?.updateCharacteristic(Characteristic.OccupancyDetected, onlineState(state, Characteristic.OccupancyDetected));
     }
     if (state.battery !== undefined) {
       this.battery.updateCharacteristic(Characteristic.BatteryLevel, state.battery);
@@ -209,9 +214,9 @@ export class BoxAccessory {
   }
 }
 
-/** Online is contact, as a closed door: open while the box is offline. */
-function onlineState(state: BoxState, contact: { CONTACT_DETECTED: number; CONTACT_NOT_DETECTED: number }): number {
-  return state.online === false ? contact.CONTACT_NOT_DETECTED : contact.CONTACT_DETECTED;
+/** Online is occupied; free while the box is offline. */
+function onlineState(state: BoxState, occupancy: { OCCUPANCY_DETECTED: number; OCCUPANCY_NOT_DETECTED: number }): number {
+  return state.online === false ? occupancy.OCCUPANCY_NOT_DETECTED : occupancy.OCCUPANCY_DETECTED;
 }
 
 /** Battery below 20 % and not charging counts as low. */
