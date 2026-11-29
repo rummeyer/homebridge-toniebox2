@@ -19,11 +19,51 @@
         },
         "required": true
       },
+      "chapterLight": {
+        "title": "Light \"Kapitel\" — how far the story is; slide it to jump to a chapter",
+        "type": "boolean",
+        "default": true
+      },
       "skipButtons": {
-        "title": "Switches for next and previous chapter",
+        "title": "Switches \"Nächstes Kapitel\" and \"Voriges Kapitel\"",
+        "type": "boolean",
+        "default": true
+      },
+      "restartButton": {
+        "title": "Switch \"Von vorn\" — start the story over",
+        "type": "boolean",
+        "default": true
+      },
+      "sleepTimer": {
+        "title": "Switch \"Schlaf-Timer\"",
+        "type": "boolean",
+        "default": true
+      },
+      "onlineSensor": {
+        "title": "Contact sensor \"Online\" — open while the box sleeps",
         "type": "boolean",
         "default": true
       }
     }
-  }
+  },
+  "layout": [
+    "username",
+    {
+      "key": "password",
+      "type": "password"
+    },
+    {
+      "type": "fieldset",
+      "title": "Tiles",
+      "description": "Volume, play and pause, the figure sensor and the battery are always there. Choose which of these each box has as well.",
+      "expandable": true,
+      "items": [
+        "chapterLight",
+        "skipButtons",
+        "restartButton",
+        "sleepTimer",
+        "onlineSensor"
+      ]
+    }
+  ]
 }

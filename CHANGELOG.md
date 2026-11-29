@@ -8,6 +8,9 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Tiles to choose**: *Kapitel*, the skip switches, *Von vorn*,
+  *Schlaf-Timer* and *Online* can each be switched off in the settings;
+  *Lautstärke*, *Wiedergabe*, *Figur* and the battery are always there.
 - The HomeKit side for the Toniebox 2: volume as a light, play and pause,
   next and previous chapter, battery. A box offline stays responsive with its
   last values, playback off; the sensor *Online* says it.

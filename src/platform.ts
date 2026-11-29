@@ -117,7 +117,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     }
     let view: BoxAccessory | undefined;
     const controller = new BoxController(boxId, this.client, (state) => view?.update(state));
-    view = new BoxAccessory(this.api, accessory, controller, this.config.skipButtons);
+    view = new BoxAccessory(this.api, accessory, controller, this.config);
     this.boxes.set(boxId, controller);
   }
 

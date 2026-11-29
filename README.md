@@ -69,7 +69,7 @@ plugin never names them again.
 | **Switch *Schlaf-Timer*** | On while the sleep timer runs. On starts it for the length set in the tonies app — 30 minutes by default — off stops it |
 | **Occupancy sensor *Figur*** | Occupied while a figure stands on the box |
 | **Contact sensor *Online*** | Closed while the box is online, open while it is not |
-| **Switches *Nächstes / Voriges Kapitel*, *Von vorn*** | Skip a chapter forward or back, or start the story over, then turn back off on their own (can be left out) |
+| **Switches *Nächstes / Voriges Kapitel*, *Von vorn*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
 | **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
 
 The volume is a light because the Home app has no volume control it shows for
@@ -150,8 +150,7 @@ at the next restart; one no longer in it is removed.
 {
   "platform": "Toniebox2",
   "username": "you@example.com",
-  "password": "…",
-  "skipButtons": true
+  "password": "…"
 }
 ```
 
@@ -161,7 +160,15 @@ at the next restart; one no longer in it is removed.
 |---|---|---|
 | `username` | none | Your tonies account's email |
 | `password` | none | Its password |
-| `skipButtons` | `true` | Whether each box has the switches for the next and previous chapter and for starting over |
+| `chapterLight` | `true` | The light *Kapitel* |
+| `skipButtons` | `true` | The switches *Nächstes Kapitel* and *Voriges Kapitel* |
+| `restartButton` | `true` | The switch *Von vorn* |
+| `sleepTimer` | `true` | The switch *Schlaf-Timer* |
+| `onlineSensor` | `true` | The contact sensor *Online* |
+
+*Lautstärke*, *Wiedergabe*, *Figur* and the battery are always there; the
+other tiles each box has unless switched off — under *Tiles* in the settings.
+A tile switched off disappears at the next restart, and its automations with it.
 
 Without an account there are no boxes, and the log says so.
 

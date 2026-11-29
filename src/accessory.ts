@@ -1,6 +1,7 @@
 import type { API, CharacteristicValue, PlatformAccessory, Service, WithUUID } from 'homebridge';
 
 import type { BoxState } from './client.ts';
+import type { Tiles } from './config.ts';
 import type { BoxController } from './controller.ts';
 import { chapterPercent } from './controller.ts';
 
@@ -11,9 +12,11 @@ import { chapterPercent } from './controller.ts';
  * - a switch for play and pause;
  * - a light for the chapter: its brightness how far the story is, 100 % the
  *   last chapter; set, it jumps there;
- * - optionally switches for next and previous chapter and for starting over,
- *   which turn back off on their own;
+ * - switches for next and previous chapter and for starting over, which turn
+ *   back off on their own; a sleep timer switch;
+ * - sensors for the figure and for being online;
  * - the battery.
+ * Volume, play, figure and battery are always there; the rest as the settings say.
  * Characteristics read from the controller's state, the last known values
  * while the box is offline — the accessory stays responsive, and the sensor
  * Online says that the box sleeps.
@@ -21,18 +24,17 @@ import { chapterPercent } from './controller.ts';
 export class BoxAccessory {
   private readonly volume: Service;
   private readonly playing: Service;
-  private readonly chapter: Service;
-  private readonly sleepTimer: Service;
+  private readonly chapter?: Service;
+  private readonly sleepTimer?: Service;
   private readonly figure: Service;
-  private readonly online: Service;
+  private readonly online?: Service;
   private readonly battery: Service;
-  private readonly skips: Service[] = [];
 
   constructor(
     private readonly api: API,
     readonly accessory: PlatformAccessory,
     private readonly box: BoxController,
-    skipButtons: boolean,
+    tiles: Tiles,
   ) {
     const { Service, Characteristic } = api.hap;
 
@@ -54,13 +56,13 @@ export class BoxAccessory {
 
     // How far the story is: brightness the chapter's share, 100 % the last;
     // set, it jumps to the chapter. On and off play and pause.
-    this.chapter = this.service(Service.Lightbulb, 'Kapitel', 'chapter');
+    this.chapter = this.optional(tiles.chapterLight, Service.Lightbulb, 'Kapitel', 'chapter');
     this.chapter
-      .getCharacteristic(Characteristic.On)
+      ?.getCharacteristic(Characteristic.On)
       .onGet(() => this.read((s) => s.playing ?? false))
       .onSet((value) => box.setPlaying(Boolean(value)));
     this.chapter
-      .getCharacteristic(Characteristic.Brightness)
+      ?.getCharacteristic(Characteristic.Brightness)
       .onGet(() => this.read((s) => chapterPercent(s.chapter, s.chapters)))
       .onSet((value) => box.setChapterPercent(Number(value)));
 
@@ -71,9 +73,9 @@ export class BoxAccessory {
       .onSet((value) => box.setPlaying(Boolean(value)));
 
     // The sleep timer, for the length set in the tonies app.
-    this.sleepTimer = this.service(Service.Switch, 'Schlaf-Timer', 'sleep-timer');
+    this.sleepTimer = this.optional(tiles.sleepTimer, Service.Switch, 'Schlaf-Timer', 'sleep-timer');
     this.sleepTimer
-      .getCharacteristic(Characteristic.On)
+      ?.getCharacteristic(Characteristic.On)
       .onGet(() => this.read((s) => s.sleepTimer ?? false))
       .onSet((value) => box.setSleepTimer(Boolean(value)));
 
@@ -89,23 +91,14 @@ export class BoxAccessory {
 
     // Whether the box is online: closed while it is, open while it sleeps —
     // a sensor, so that going offline can start an automation.
-    this.online = this.service(Service.ContactSensor, 'Online', 'online');
+    this.online = this.optional(tiles.onlineSensor, Service.ContactSensor, 'Online', 'online');
     this.online
-      .getCharacteristic(Characteristic.ContactSensorState)
+      ?.getCharacteristic(Characteristic.ContactSensorState)
       .onGet(() => onlineState(box.state, Characteristic.ContactSensorState));
 
-    if (skipButtons) {
-      this.skips.push(this.button('Nächstes Kapitel', 'next', () => box.next()));
-      this.skips.push(this.button('Voriges Kapitel', 'previous', () => box.previous()));
-      this.skips.push(this.button('Von vorn', 'restart', () => box.restart()));
-    } else {
-      for (const sub of ['next', 'previous', 'restart']) {
-        const old = accessory.getServiceById(Service.Switch, sub);
-        if (old) {
-          accessory.removeService(old);
-        }
-      }
-    }
+    this.button(tiles.skipButtons, 'Nächstes Kapitel', 'next', () => box.next());
+    this.button(tiles.skipButtons, 'Voriges Kapitel', 'previous', () => box.previous());
+    this.button(tiles.restartButton, 'Von vorn', 'restart', () => box.restart());
 
     this.battery = accessory.getService(Service.Battery) ?? accessory.addService(Service.Battery);
     this.battery
@@ -132,13 +125,13 @@ export class BoxAccessory {
     }
     if (state.playing !== undefined) {
       this.playing.updateCharacteristic(Characteristic.On, state.playing);
-      this.chapter.updateCharacteristic(Characteristic.On, state.playing);
+      this.chapter?.updateCharacteristic(Characteristic.On, state.playing);
     }
     if (state.chapter !== undefined || state.chapters !== undefined) {
-      this.chapter.updateCharacteristic(Characteristic.Brightness, chapterPercent(state.chapter, state.chapters));
+      this.chapter?.updateCharacteristic(Characteristic.Brightness, chapterPercent(state.chapter, state.chapters));
     }
     if (state.sleepTimer !== undefined) {
-      this.sleepTimer.updateCharacteristic(Characteristic.On, state.sleepTimer);
+      this.sleepTimer?.updateCharacteristic(Characteristic.On, state.sleepTimer);
     }
     if (state.figure !== undefined) {
       this.figure.updateCharacteristic(
@@ -147,7 +140,7 @@ export class BoxAccessory {
       );
     }
     if (state.online !== undefined) {
-      this.online.updateCharacteristic(Characteristic.ContactSensorState, onlineState(state, Characteristic.ContactSensorState));
+      this.online?.updateCharacteristic(Characteristic.ContactSensorState, onlineState(state, Characteristic.ContactSensorState));
     }
     if (state.battery !== undefined) {
       this.battery.updateCharacteristic(Characteristic.BatteryLevel, state.battery);
@@ -184,10 +177,25 @@ export class BoxAccessory {
     return service;
   }
 
+  /** A tile the settings can leave out: added if wanted, else removed if there. */
+  private optional(wanted: boolean, type: WithUUID<typeof Service>, name: string, subtype: string): Service | undefined {
+    if (wanted) {
+      return this.service(type, name, subtype);
+    }
+    const old = this.accessory.getServiceById(type, subtype);
+    if (old) {
+      this.accessory.removeService(old);
+    }
+    return undefined;
+  }
+
   /** A switch that runs an action and turns itself back off. */
-  private button(name: string, subtype: string, action: () => Promise<void>): Service {
+  private button(wanted: boolean, name: string, subtype: string, action: () => Promise<void>): void {
     const { Characteristic } = this.api.hap;
-    const service = this.service(this.api.hap.Service.Switch, name, subtype);
+    const service = this.optional(wanted, this.api.hap.Service.Switch, name, subtype);
+    if (!service) {
+      return;
+    }
     service
       .getCharacteristic(Characteristic.On)
       .onGet(() => false)
@@ -198,7 +206,6 @@ export class BoxAccessory {
         await action();
         setTimeout(() => service.updateCharacteristic(Characteristic.On, false), 500);
       });
-    return service;
   }
 }
 
