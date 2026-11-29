@@ -191,6 +191,6 @@ test("a Creative-Tonie's chapters come from the account, matched by its ID in an
   assert.equal(await cloud.creativeChapters('98A84E0'), 12);
   assert.equal(await cloud.creativeChapters('856104e0'), 3, 'counted from the list');
   assert.equal(await cloud.creativeChapters('AAE004E0'), undefined, 'empty');
-  assert.equal(await cloud.creativeChapters('8CC08223500304E0'), undefined, 'a bought tonie');
+  assert.equal(await cloud.creativeChapters('1A2B3C4D500304E0'), undefined, 'a bought tonie');
   await cloud.close();
 });
