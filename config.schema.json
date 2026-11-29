@@ -11,6 +11,17 @@
         "type": "string",
         "default": "Toniebox 2"
       },
+      "username": {
+        "title": "tonies account (email)",
+        "type": "string",
+        "required": true
+      },
+      "password": {
+        "title": "Password",
+        "type": "string",
+        "x-schema-form": { "type": "password" },
+        "required": true
+      },
       "boxes": {
         "title": "Tonieboxen",
         "type": "array",

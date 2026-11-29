@@ -26,5 +26,5 @@ test('boxes without an ID or with a duplicate ID are left out', () => {
 
 test('skip buttons can be switched off; no boxes is fine', () => {
   const config = parseConfig({ skipButtons: false }, () => {});
-  assert.deepEqual(config, { boxes: [], skipButtons: false });
+  assert.deepEqual(config, { username: '', password: '', boxes: [], skipButtons: false });
 });

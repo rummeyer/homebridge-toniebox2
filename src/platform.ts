@@ -1,6 +1,10 @@
 import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig as HbConfig } from 'homebridge';
 
+import { join } from 'node:path';
+
 import { BoxAccessory } from './accessory.ts';
+import { TonieAuth } from './auth.ts';
+import { CloudClient } from './cloud.ts';
 import type { TonieClient } from './client.ts';
 import { UnavailableClient } from './client.ts';
 import { parseConfig } from './config.ts';
@@ -20,7 +24,20 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     private readonly api: API,
   ) {
     this.config = parseConfig(raw, (message) => log.warn(message));
-    this.client = new UnavailableClient((message) => log.warn(message));
+    if (this.config.username && this.config.password) {
+      const auth = new TonieAuth({
+        username: this.config.username,
+        password: this.config.password,
+        file: join(api.user.storagePath(), 'toniebox2-auth.json'),
+      });
+      this.client = new CloudClient({
+        token: () => auth.token(),
+        boxIds: this.config.boxes.map((b) => b.id),
+        log,
+      });
+    } else {
+      this.client = new UnavailableClient((message) => log.warn(message));
+    }
 
     this.client.on('state', (boxId, change) => this.boxes.get(boxId)?.apply(change));
     this.client.on('connected', () => log.info('Connected to the tonies cloud.'));

@@ -2,7 +2,8 @@
 // cloud (MQTT 5 over WebSocket). On the wire the box's ID — its MAC address —
 // follows the first segment: toniebox/volume/state for the box 6c… is
 // toniebox/6c…/volume/state. TeddyCloud's broker for the Toniebox 2 uses the
-// same layout (toniebox/{mac}/settings/request, …/fresh-tonies).
+// same layout (toniebox/{mac}/settings/request, …/fresh-tonies). An app sees
+// the box's topics below external/: external/toniebox/{mac}/volume/state.
 
 /** Topics the box publishes its state on. */
 export const STATE_TOPICS = {
@@ -43,18 +44,27 @@ export function normalizeBoxId(id: string): string {
   return id.trim().toLowerCase().replace(/[:\-\s]/g, '');
 }
 
-/** The topic on the wire: the box ID after the first segment. */
+/** Where an app finds the boxes' topics. */
+export const APP_PREFIX = 'external/';
+
+/** The topic on the wire: below external/, the box ID after the first segment. */
 export function boxTopic(boxId: string, topic: string): string {
   const slash = topic.indexOf('/');
   if (slash <= 0) {
     throw new Error(`not a box topic: ${topic}`);
   }
-  return `${topic.slice(0, slash)}/${normalizeBoxId(boxId)}${topic.slice(slash)}`;
+  return `${APP_PREFIX}${topic.slice(0, slash)}/${normalizeBoxId(boxId)}${topic.slice(slash)}`;
+}
+
+/** Everything a box publishes, to subscribe to. */
+export function boxSubscription(boxId: string): string {
+  return `${APP_PREFIX}toniebox/${normalizeBoxId(boxId)}/#`;
 }
 
 /** Splits a topic from the wire into the box ID and the topic without it. */
 export function parseTopic(full: string): { boxId: string; topic: string } | undefined {
-  const parts = full.split('/').filter(Boolean);
+  const rest = full.startsWith(APP_PREFIX) ? full.slice(APP_PREFIX.length) : full;
+  const parts = rest.split('/').filter(Boolean);
   if (parts.length < 3 || parts[0] !== 'toniebox') {
     return undefined;
   }

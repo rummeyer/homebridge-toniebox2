@@ -46,7 +46,7 @@ export class UnavailableClient extends EventEmitter<ClientEvents> implements Ton
   }
 
   async connect(): Promise<void> {
-    this.warn('The connection to the tonies cloud is not implemented yet; the boxes stay offline.');
+    this.warn('No tonies account set: enter user and password in the settings; the boxes stay offline.');
   }
 
   async close(): Promise<void> {}

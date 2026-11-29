@@ -8,6 +8,9 @@ export interface BoxConfig {
 }
 
 export interface PlatformConfig {
+  /** The tonies account. */
+  username: string;
+  password: string;
   boxes: BoxConfig[];
   /** Add switches for next and previous chapter. */
   skipButtons: boolean;
@@ -31,5 +34,7 @@ export function parseConfig(raw: Record<string, unknown>, warn: (message: string
     seen.add(id);
     boxes.push({ name, id });
   }
-  return { boxes, skipButtons: raw.skipButtons !== false };
+  const username = typeof raw.username === 'string' ? raw.username.trim() : '';
+  const password = typeof raw.password === 'string' ? raw.password : '';
+  return { username, password, boxes, skipButtons: raw.skipButtons !== false };
 }

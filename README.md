@@ -8,9 +8,9 @@ pause, next and previous chapter, and the battery.
 
 ## Status
 
-**Work in progress — not usable yet.** The HomeKit side is done and tested; the
-connection to the tonies cloud is not implemented yet. Until it is, the plugin
-adds your boxes to HomeKit and logs that they stay offline.
+**Work in progress.** Signs in to your tonies account and connects to the
+tonies cloud. The formats of the box's state messages are not documented yet;
+the plugin logs each kind of message once, so they can be filled in.
 
 ## What it shows in HomeKit
 
@@ -28,6 +28,8 @@ While a box is offline, HomeKit shows it as *not responding*.
 ```json
 {
   "platform": "Toniebox2",
+  "username": "you@example.com",
+  "password": "…",
   "boxes": [
     { "name": "Kinderzimmer", "id": "6c:1d:eb:00:11:22" }
   ],
@@ -41,7 +43,10 @@ router's list of devices shows it — with or without separators.
 ## Protocol notes
 
 The Toniebox 2 is controlled through the tonies cloud, not locally: MQTT 5 over
-a WebSocket. The box itself is connected to the same broker. The box's MAC
+a WebSocket at `wss://ici.tonie.cloud:443/`. An app signs in with the account's
+user ID (`uuid` from `GET /v2/me`) as user name and its access token as
+password; the account login is OpenID Connect at `login.tonies.com`. An app
+sees the boxes' topics below `external/`. The box itself is connected to the same broker. The box's MAC
 address follows the first segment of a topic: `toniebox/volume/state` for the
 box `6c1deb001122` is `toniebox/6c1deb001122/volume/state` —
 [TeddyCloud](https://github.com/toniebox-reverse-engineering/teddycloud)'s
@@ -62,8 +67,7 @@ The box's own settings give volume limits in percent (`max_volume: 100`,
 `bedtime_max_volume: 75`); the plugin takes `level` to be a percentage as well,
 which is not confirmed yet.
 
-Still open: how an app signs in to the broker, and the formats of the state
-messages.
+Still open: the formats of the state messages.
 
 ## Development
 

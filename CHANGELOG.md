@@ -13,4 +13,10 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - Configuration of several boxes, in `config.json` or the Homebridge UI.
 - The topics and commands the box is controlled with; the box's ID — its MAC
   address, any separators — follows the first segment of a topic.
-- The connection to the tonies cloud is a stub that says it is not there yet.
+- Sign-in with the tonies account (OpenID Connect): a refresh token kept for the
+  owner only, renewed before it runs out, a refused login never retried.
+- The connection to the tonies cloud: MQTT 5 over WebSocket, the account's user
+  ID and access token as login, every box subscribed; reconnects with a
+  growing pause and a fresh token, at once after a long-standing connection.
+- State messages read under the usual field names; each kind is logged once,
+  as its format is not documented yet.

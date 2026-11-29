@@ -1,0 +1,104 @@
+import type { BoxState } from './client.ts';
+import { STATE_TOPICS } from './topics.ts';
+
+/** The payload as an object, if it is JSON; a bare value is put under "value". */
+function decode(payload: string): Record<string, unknown> | undefined {
+  try {
+    const data = JSON.parse(payload);
+    if (data !== null && typeof data === 'object' && !Array.isArray(data)) {
+      return data as Record<string, unknown>;
+    }
+    return { value: data };
+  } catch {
+    return payload.trim() ? { value: payload.trim() } : undefined;
+  }
+}
+
+function num(data: Record<string, unknown>, ...keys: string[]): number | undefined {
+  for (const key of keys) {
+    const v = data[key];
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      return v;
+    }
+    if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) {
+      return Number(v);
+    }
+  }
+  return undefined;
+}
+
+function bool(data: Record<string, unknown>, ...keys: string[]): boolean | undefined {
+  for (const key of keys) {
+    const v = data[key];
+    if (typeof v === 'boolean') {
+      return v;
+    }
+  }
+  return undefined;
+}
+
+function text(data: Record<string, unknown>, ...keys: string[]): string | undefined {
+  for (const key of keys) {
+    const v = data[key];
+    if (typeof v === 'string') {
+      return v.toLowerCase();
+    }
+  }
+  return undefined;
+}
+
+const clamp = (v: number) => Math.min(100, Math.max(0, Math.round(v)));
+
+/**
+ * What a state message says, as far as it can be read. The formats are not
+ * documented: common field names are tried, and undefined is returned for a
+ * message that says nothing known, so the caller can log it.
+ */
+export function parseState(topic: string, payload: string): BoxState | undefined {
+  const data = decode(payload);
+  if (!data) {
+    return undefined;
+  }
+  switch (topic) {
+    case STATE_TOPICS.volume: {
+      const level = num(data, 'level', 'volume', 'value');
+      return level === undefined ? undefined : { volume: clamp(level) };
+    }
+    case STATE_TOPICS.playback: {
+      const playing = bool(data, 'playing', 'isPlaying');
+      if (playing !== undefined) {
+        return { playing };
+      }
+      const state = text(data, 'state', 'status', 'playbackState', 'value');
+      if (state === undefined) {
+        return undefined;
+      }
+      return { playing: ['playing', 'play', 'started', 'start'].includes(state) };
+    }
+    case STATE_TOPICS.online: {
+      const online = bool(data, 'online', 'connected');
+      if (online !== undefined) {
+        return { online };
+      }
+      const state = text(data, 'state', 'status', 'value');
+      return state === undefined ? undefined : { online: state === 'connected' || state === 'online' };
+    }
+    case STATE_TOPICS.battery: {
+      const level = num(data, 'level', 'percent', 'battery', 'value');
+      const charging = bool(data, 'charging', 'isCharging');
+      if (level === undefined && charging === undefined) {
+        return undefined;
+      }
+      return {
+        ...(level === undefined ? {} : { battery: clamp(level) }),
+        ...(charging === undefined ? {} : { charging }),
+      };
+    }
+    case STATE_TOPICS.headphones: {
+      const headphones = bool(data, 'connected', 'headphones', 'value');
+      return headphones === undefined ? undefined : { headphones };
+    }
+    default:
+      return undefined;
+  }
+}
