@@ -135,7 +135,6 @@ at the next restart; one no longer in it is removed.
 ```json
 {
   "platform": "Toniebox2",
-  "name": "Toniebox 2",
   "username": "you@example.com",
   "password": "…",
   "skipButtons": true

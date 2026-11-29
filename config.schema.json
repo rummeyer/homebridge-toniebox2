@@ -6,11 +6,6 @@
   "schema": {
     "type": "object",
     "properties": {
-      "name": {
-        "title": "Name",
-        "type": "string",
-        "default": "Toniebox 2"
-      },
       "username": {
         "title": "tonies account (email)",
         "type": "string",
