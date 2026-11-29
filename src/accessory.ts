@@ -14,8 +14,9 @@ import { chapterPercent } from './controller.ts';
  * - optionally switches for next and previous chapter and for starting over,
  *   which turn back off on their own;
  * - the battery.
- * Characteristics read from the controller's state; while the box is offline
- * they answer with "not responding".
+ * Characteristics read from the controller's state, the last known values
+ * while the box is offline — the accessory stays responsive, and the sensor
+ * Online says that the box sleeps.
  */
 export class BoxAccessory {
   private readonly volume: Service;
@@ -86,8 +87,8 @@ export class BoxAccessory {
         ),
       );
 
-    // Whether the box is online — answered even while it is not, so that going
-    // offline can start an automation, which "not responding" cannot.
+    // Whether the box is online: closed while it is, open while it sleeps —
+    // a sensor, so that going offline can start an automation.
     this.online = this.service(Service.ContactSensor, 'Online', 'online');
     this.online
       .getCharacteristic(Characteristic.ContactSensorState)
@@ -164,9 +165,6 @@ export class BoxAccessory {
   }
 
   private read<T extends CharacteristicValue>(pick: (state: BoxState) => T): T {
-    if (this.box.state.online === false) {
-      throw new this.api.hap.HapStatusError(this.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
-    }
     return pick(this.box.state);
   }
 

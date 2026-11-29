@@ -59,6 +59,10 @@ export class BoxController {
   /** Takes a change the box reported. */
   apply(change: BoxState): void {
     Object.assign(this.state, change);
+    // An offline box sleeps: it plays nothing until it is woken at its ear.
+    if (change.online === false) {
+      this.state.playing = false;
+    }
     if (change.volume !== undefined && change.volume > 0) {
       this.lastVolume = change.volume;
       if (change.volumeLevel !== undefined && change.volumeLevel >= this.learnedFrom && change.volumeLevel > 0) {

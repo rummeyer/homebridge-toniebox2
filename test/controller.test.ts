@@ -58,6 +58,13 @@ test('reported changes reach the listener', () => {
   assert.deepEqual(seen, [{ online: true }, { online: true, battery: 15 }]);
 });
 
+test('an offline box plays nothing and keeps the rest it last reported', () => {
+  const box = new BoxController('b1', new FakeClient());
+  box.apply({ online: true, playing: true, volume: 40, battery: 60 });
+  box.apply({ online: false });
+  assert.deepEqual(box.state, { online: false, playing: false, volume: 40, battery: 60 });
+});
+
 test('percent to step, on the scale the box reports', () => {
   assert.equal(levelFor(100, 20), 20);
   assert.equal(levelFor(5, 20), 1);

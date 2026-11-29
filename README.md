@@ -78,10 +78,12 @@ a speaker of this kind; a light's slider does the job, in automations too.
 The box keeps its own limits: the **highest volume** set in the tonies app,
 and the bedtime one, hold whatever HomeKit asks for.
 
-While a box is offline — switched off, out of Wi-Fi, its battery empty — the
-Home app shows it as **not responding**. A short break of the connection to
-the cloud, a minute's Wi-Fi hiccup, does not: a box counts as offline only
-after 30 seconds without a connection.
+While a box is offline — asleep, out of Wi-Fi, its battery empty — it stays
+usable in the Home app with the values it last reported, *Wiedergabe* off;
+only the sensor **Online** opens. A sleeping box cannot be woken from afar,
+not by the tonies app either: press an ear. A short break of the connection
+to the cloud, a minute's Wi-Fi hiccup, does not count: a box counts as offline
+only after 30 seconds without a connection.
 
 ### Ideas for automations
 
@@ -184,7 +186,7 @@ pause, a chapter — it publishes as the app does.
 **Five minutes at a time.** The cloud ends a connection when its token runs
 out. A minute and a half before, the plugin gets a fresh token, opens a second
 connection with it, and lets the first one go once the second stands — so
-there is no break, and the boxes never flicker to *not responding*. Should the
+there is no break, and *Online* never flickers. Should the
 connection drop all the same, it comes back after 1 second, then after 5, 10,
 20 … up to 5 minutes between tries.
 
@@ -240,8 +242,8 @@ the box. Check in the tonies app that the box is in one of your households.
 on a Toniebox 2 — so 23 % becomes the nearest step. Turn the box once loud at
 its ear, and the plugin learns its scale more exactly.
 
-**Everything shows *not responding***: the box is off or out of Wi-Fi, or the
-Homebridge machine cannot reach the tonies cloud. The log says `No connection
+***Online* stays open**: the box sleeps or is out of Wi-Fi — press an ear —
+or the Homebridge machine cannot reach the tonies cloud. The log says `No connection
 to the tonies cloud` in the latter case.
 
 To see each message the box sends, turn on Homebridge's debug log: each kind

@@ -9,7 +9,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - The HomeKit side for the Toniebox 2: volume as a light, play and pause,
-  next and previous chapter, battery; *not responding* while a box is offline.
+  next and previous chapter, battery. A box offline stays responsive with its
+  last values, playback off; the sensor *Online* says it.
 - The boxes found in the tonies account — nothing to enter but the account:
   each one an accessory, named as in the tonies app, known by its MAC; one no
   longer in the account removed. Names given in the Home app are kept.
