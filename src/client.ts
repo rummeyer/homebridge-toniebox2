@@ -18,6 +18,8 @@ export interface BoxState {
   chapters?: number;
   /** The content's audio ID, as the box reports it (contentVersion). */
   contentId?: number;
+  /** The tonie on the box, as the box reports it. */
+  tonie?: string;
   charging?: boolean;
   headphones?: boolean;
 }
@@ -46,6 +48,8 @@ export interface TonieClient extends EventEmitter<ClientEvents> {
   connect(): Promise<void>;
   close(): Promise<void>;
   send(boxId: string, command: Command): Promise<void>;
+  /** How many chapters a Creative-Tonie of the account has, if it is one. */
+  creativeChapters?(tonie: string): Promise<number | undefined>;
 }
 
 /**

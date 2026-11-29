@@ -65,6 +65,8 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   private closed = false;
   private connectedAt = 0;
   private renewTimer?: NodeJS.Timeout;
+  private households: string[] = [];
+  private creative?: { at: number; chapters: Map<string, number> };
   private everConnected = false;
   private readonly logged = new Set<string>();
   private readonly options: CloudOptions;
@@ -122,6 +124,41 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     });
   }
 
+  /**
+   * How many chapters a Creative-Tonie has: the account's Creative-Tonies are
+   * listed, and asked again when one is not found — at most every 30 seconds —
+   * or when it was put on with new content.
+   */
+  async creativeChapters(tonie: string): Promise<number | undefined> {
+    const id = tonie.toUpperCase();
+    const fresh = this.creative && Date.now() - this.creative.at < 30_000;
+    if (!fresh) {
+      try {
+        const token = await this.options.token();
+        const chapters = new Map<string, number>();
+        for (const household of this.households) {
+          const list = await this.getJson(`households/${encodeURIComponent(household)}/creativetonies`, token);
+          for (const ct of Array.isArray(list) ? list : []) {
+            const count =
+              typeof ct?.chaptersPresent === 'number'
+                ? ct.chaptersPresent
+                : Array.isArray(ct?.chapters)
+                  ? ct.chapters.length
+                  : 0;
+            if (typeof ct?.id === 'string' && count > 0) {
+              chapters.set(ct.id.toUpperCase(), count);
+            }
+          }
+        }
+        this.creative = { at: Date.now(), chapters };
+      } catch (error) {
+        this.options.log.warn(`Could not list the Creative-Tonies: ${error instanceof Error ? error.message : error}`);
+        return undefined;
+      }
+    }
+    return this.creative?.chapters.get(id);
+  }
+
   private wireId(boxId: string): string {
     const id = normalizeBoxId(boxId);
     return this.wireIds.get(id) ?? id;
@@ -152,10 +189,12 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     try {
       const households = (await this.getJson('households', token)) as { id?: string }[];
       const found: CloudBox[] = [];
+      this.households = [];
       for (const household of Array.isArray(households) ? households : []) {
         if (!household?.id) {
           continue;
         }
+        this.households.push(household.id);
         const boxes = await this.getJson(`households/${encodeURIComponent(household.id)}/tonieboxes`, token);
         for (const raw of Array.isArray(boxes) ? boxes : []) {
           const box = cloudBox(raw as Record<string, unknown>);

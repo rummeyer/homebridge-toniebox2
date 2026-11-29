@@ -82,6 +82,7 @@ export function parseState(topic: string, payload: string): BoxState | undefined
           playing,
           ...(chapter === undefined ? {} : { chapter: Math.round(chapter) }),
           ...(contentId === undefined ? {} : { contentId }),
+          ...(typeof tonie === 'string' && tonie ? { tonie: tonie.toUpperCase() } : {}),
         };
       }
       const playing = bool(data, 'playing', 'isPlaying');

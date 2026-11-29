@@ -29,5 +29,6 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - Volume set in the box's own steps, the scale learned from its reports.
 - A light *Kapitel*: its brightness how far the story is, 100 % the last
   chapter; slid, it jumps to the chapter. The number of chapters comes from
-  tonies-json, the open catalogue of all tonies, fetched once a week.
+  tonies-json, the open catalogue of all tonies, fetched once a week, and for
+  a Creative-Tonie from the account's list of Creative-Tonies.
 - A switch *Von vorn*, starting the story over.

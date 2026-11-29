@@ -183,9 +183,11 @@ its content, not how many chapters there are. Those come from
 [tonies-json](https://github.com/toniebox-reverse-engineering/tonies-json),
 the open catalogue of all tonies: the plugin fetches it once a week, keeps
 only the number of tracks per audio ID, and looks each content up there. A
-content the catalogue does not know — a Creative-Tonie's own recordings, say
-— shows its chapter light at 0 % and cannot be jumped in, until the plugin
-learns those too.
+**Creative-Tonie** is not in the catalogue: its chapters come from your
+account's list of Creative-Tonies (`chaptersPresent`), matched by the tonie's
+ID the box reports, and asked again when new recordings are put on it. A
+content found in neither shows its chapter light at 0 % and cannot be jumped
+in.
 
 **The volume.** The box counts its volume in **steps** — on a Toniebox 2 one
 step was 5 % — and reports both the step and its percentage. HomeKit shows the
@@ -260,6 +262,7 @@ app: `external/toniebox/6C1DEB001122/volume/state`.
 | Sign-in | `POST https://login.tonies.com/auth/realms/tonies/protocol/openid-connect/token`, client `my-tonies` — `grant_type=password`, then `refresh_token` |
 | The account | `GET https://api.tonie.cloud/v2/me` — its `uuid` |
 | The boxes | `GET /v2/households`, then `GET /v2/households/{id}/tonieboxes` |
+| Creative-Tonies | `GET /v2/households/{id}/creativetonies` — each `id` as the box reports `tonie`, and `chaptersPresent` |
 | The live connection | `wss://ici.tonie.cloud:443/`, MQTT 5, user name the account's `uuid`, password the access token |
 
 The topic layout matches [TeddyCloud](https://github.com/toniebox-reverse-engineering/teddycloud)'s

@@ -58,14 +58,23 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       }
       const before = box.state.contentId;
       box.apply(change);
-      // Another tonie, another story: how many chapters it has.
+      // Another tonie, another story: how many chapters it has — from the
+      // catalogue for a bought tonie, from the account for a Creative-Tonie.
       if (change.contentId !== undefined && change.contentId !== before) {
         box.apply({ chapters: undefined });
-        void this.catalogue.chapters(change.contentId).then((chapters) => {
-          if (chapters && box.state.contentId === change.contentId) {
-            box.apply({ chapters });
+        const contentId = change.contentId;
+        const tonie = box.state.tonie;
+        void (async () => {
+          let chapters = await this.catalogue.chapters(contentId);
+          if (!chapters && tonie && this.client.creativeChapters) {
+            chapters = await this.client.creativeChapters(tonie);
           }
-        });
+          if (chapters && box.state.contentId === contentId) {
+            box.apply({ chapters });
+          } else if (!chapters) {
+            this.log.debug(`No chapter count for content ${contentId}.`);
+          }
+        })();
       }
     });
     this.client.on('boxes', (boxes) => this.reconcile(boxes));

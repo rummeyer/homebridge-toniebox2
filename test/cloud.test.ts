@@ -29,6 +29,14 @@ const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 const api = (async (url: string) => {
   if (url.endsWith('/me')) return new Response(JSON.stringify({ uuid: 'user-1' }));
   if (url.endsWith('/households')) return new Response(JSON.stringify([{ id: 'h1' }]));
+  if (url.endsWith('/households/h1/creativetonies'))
+    return new Response(
+      JSON.stringify([
+        { id: '98a84e0', name: 'Kreativ-Tonie', chaptersPresent: 12, chapters: [] },
+        { id: 'AAE004E0', name: 'Leer', chaptersPresent: 0, chapters: [] },
+        { id: '856104E0', name: 'Ohne Zahl', chapters: [{}, {}, {}] },
+      ]),
+    );
   if (url.endsWith('/households/h1/tonieboxes'))
     return new Response(JSON.stringify([{ id: 'x', name: 'Kinderzimmer', macAddress: '6c:1d:eb:00:11:22' }]));
   return new Response('', { status: 404 });
@@ -174,5 +182,15 @@ test("the account's boxes are announced and subscribed, without any configured",
   made[0].client.connected = true;
   made[0].client.emit('connect');
   assert.deepEqual(made[0].client.subscribed, ['external/toniebox/6c:1d:eb:00:11:22/#']);
+  await cloud.close();
+});
+
+test("a Creative-Tonie's chapters come from the account, matched by its ID in any case", async () => {
+  const { cloud } = setup();
+  await cloud.connect();
+  assert.equal(await cloud.creativeChapters('98A84E0'), 12);
+  assert.equal(await cloud.creativeChapters('856104e0'), 3, 'counted from the list');
+  assert.equal(await cloud.creativeChapters('AAE004E0'), undefined, 'empty');
+  assert.equal(await cloud.creativeChapters('8CC08223500304E0'), undefined, 'a bought tonie');
   await cloud.close();
 });
