@@ -47,18 +47,30 @@ export function normalizeBoxId(id: string): string {
 /** Where an app finds the boxes' topics. */
 export const APP_PREFIX = 'external/';
 
-/** The topic on the wire: below external/, the box ID after the first segment. */
-export function boxTopic(boxId: string, topic: string): string {
+/**
+ * The topic on the wire: below external/, the box ID after the first segment.
+ * The ID is used as given — as the cloud lists it, if known.
+ */
+export function wireTopic(wireId: string, topic: string): string {
   const slash = topic.indexOf('/');
   if (slash <= 0) {
     throw new Error(`not a box topic: ${topic}`);
   }
-  return `${APP_PREFIX}${topic.slice(0, slash)}/${normalizeBoxId(boxId)}${topic.slice(slash)}`;
+  return `${APP_PREFIX}${topic.slice(0, slash)}/${wireId}${topic.slice(slash)}`;
+}
+
+/** The topic for a box ID as configured, normalized. */
+export function boxTopic(boxId: string, topic: string): string {
+  return wireTopic(normalizeBoxId(boxId), topic);
 }
 
 /** Everything a box publishes, to subscribe to. */
+export function wireSubscription(wireId: string): string {
+  return `${APP_PREFIX}toniebox/${wireId}/#`;
+}
+
 export function boxSubscription(boxId: string): string {
-  return `${APP_PREFIX}toniebox/${normalizeBoxId(boxId)}/#`;
+  return wireSubscription(normalizeBoxId(boxId));
 }
 
 /** Splits a topic from the wire into the box ID and the topic without it. */

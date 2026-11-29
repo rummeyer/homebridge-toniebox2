@@ -8,10 +8,31 @@ import { LoginRefused } from './auth.ts';
 import type { BoxState, ClientEvents, TonieClient } from './client.ts';
 import { parseState } from './state.ts';
 import type { Command } from './topics.ts';
-import { boxSubscription, boxTopic, normalizeBoxId, parseTopic } from './topics.ts';
+import { normalizeBoxId, parseTopic, wireSubscription, wireTopic } from './topics.ts';
 
 export const MQTT_URL = 'wss://ici.tonie.cloud:443/';
 export const API_URL = 'https://api.tonie.cloud/v2';
+/** Where the boxes are listed: the same API under two names, tried in turn. */
+export const API_URLS = [API_URL, 'https://api.prod.tcs.toys/v2'];
+
+/** A box as the cloud lists it: its name, and its MAC as the cloud writes it. */
+export interface CloudBox {
+  name: string;
+  mac: string;
+}
+
+/** Picks name and MAC from a box the cloud listed; the field names are guessed. */
+export function cloudBox(raw: Record<string, unknown>): CloudBox | undefined {
+  const key =
+    Object.keys(raw).find((k) => /^mac/i.test(k) && typeof raw[k] === 'string') ??
+    Object.keys(raw).find((k) => /mac/i.test(k) && typeof raw[k] === 'string');
+  const mac = key ? String(raw[key]) : undefined;
+  if (!mac) {
+    return undefined;
+  }
+  const name = typeof raw.name === 'string' ? raw.name : 'Toniebox';
+  return { name, mac };
+}
 
 /** Waits between reconnects: 5 s, doubling, at most 5 minutes. */
 export function backoff(attempt: number): number {
@@ -46,6 +67,9 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   private readonly logged = new Set<string>();
   private readonly options: CloudOptions;
   private readonly boxIds: string[];
+  /** Configured ID (normalized) → the ID as the cloud writes it. */
+  private readonly wireIds = new Map<string, string>();
+  private discovered = false;
 
   constructor(options: CloudOptions) {
     super();
@@ -60,6 +84,10 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     try {
       const token = await this.options.token();
       this.userId ??= await this.fetchUserId(token);
+      if (!this.discovered) {
+        this.discovered = true;
+        await this.discover(token);
+      }
       this.open(token);
     } catch (error) {
       if (error instanceof LoginRefused) {
@@ -82,7 +110,69 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     if (!this.client?.connected) {
       throw new Error('not connected to the tonies cloud');
     }
-    await this.client.publishAsync(boxTopic(boxId, command.topic), JSON.stringify(command.payload), { qos: 0 });
+    await this.client.publishAsync(wireTopic(this.wireId(boxId), command.topic), JSON.stringify(command.payload), {
+      qos: 0,
+    });
+  }
+
+  private wireId(boxId: string): string {
+    const id = normalizeBoxId(boxId);
+    return this.wireIds.get(id) ?? id;
+  }
+
+  private async getJson(path: string, token: string): Promise<unknown> {
+    let last = 0;
+    for (const base of API_URLS) {
+      const response = await (this.options.fetch ?? fetch)(`${base}/${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) {
+        return response.json();
+      }
+      last = response.status;
+      if (response.status !== 404) {
+        break;
+      }
+    }
+    throw new Error(`${path} answered ${last}`);
+  }
+
+  /**
+   * Lists the account's boxes once, to take each MAC as the cloud writes it,
+   * and says which boxes there are. A failure leaves the IDs as configured.
+   */
+  private async discover(token: string): Promise<void> {
+    try {
+      const households = (await this.getJson('households', token)) as { id?: string }[];
+      const found: CloudBox[] = [];
+      for (const household of Array.isArray(households) ? households : []) {
+        if (!household?.id) {
+          continue;
+        }
+        const boxes = await this.getJson(`households/${encodeURIComponent(household.id)}/tonieboxes`, token);
+        for (const raw of Array.isArray(boxes) ? boxes : []) {
+          const box = cloudBox(raw as Record<string, unknown>);
+          if (box) {
+            found.push(box);
+          } else {
+            this.options.log.warn(`A box without a MAC in the list; its fields: ${Object.keys(raw ?? {}).join(', ')}`);
+          }
+        }
+      }
+      for (const box of found) {
+        this.options.log.info(`Box in the cloud: "${box.name}", MAC ${box.mac}`);
+        this.wireIds.set(normalizeBoxId(box.mac), box.mac);
+      }
+      for (const id of this.boxIds) {
+        if (!this.wireIds.has(id)) {
+          this.options.log.warn(
+            `Box ${id} is not in the account${found.length ? `; it has ${found.map((b) => b.mac).join(', ')}` : ''}.`,
+          );
+        }
+      }
+    } catch (error) {
+      this.options.log.warn(`Could not list the boxes: ${error instanceof Error ? error.message : error}`);
+    }
   }
 
   private async fetchUserId(token: string): Promise<string> {
@@ -119,7 +209,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
       this.connectedAt = Date.now();
       this.emit('connected');
       for (const id of this.boxIds) {
-        client.subscribe(boxSubscription(id), { qos: 0 }, (error) => {
+        client.subscribe(wireSubscription(this.wireId(id)), { qos: 0 }, (error) => {
           if (error) {
             this.options.log.warn(`Could not subscribe to ${id}: ${error.message}`);
           }
@@ -167,12 +257,13 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
 
   private receive(topic: string, payload: string): void {
     const parsed = parseTopic(topic);
-    if (!parsed || !this.boxIds.includes(parsed.boxId)) {
+    const boxId = parsed && normalizeBoxId(parsed.boxId);
+    if (!parsed || !boxId || !this.boxIds.includes(boxId)) {
       return;
     }
     const change: BoxState | undefined = parseState(parsed.topic, payload);
     if (change) {
-      this.emit('state', parsed.boxId, change);
+      this.emit('state', boxId, change);
     }
     // The formats are not documented: show each topic's first message once.
     if (!this.logged.has(parsed.topic)) {

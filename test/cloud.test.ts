@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { IClientOptions, MqttClient } from 'mqtt';
 
 import { LoginRefused } from '../src/auth.ts';
-import { backoff, CloudClient } from '../src/cloud.ts';
+import { backoff, CloudClient, cloudBox } from '../src/cloud.ts';
 import { volumeCommand } from '../src/topics.ts';
 
 /** Just enough of an MqttClient. */
@@ -25,15 +25,22 @@ class FakeMqtt extends EventEmitter {
 }
 
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
-const me = (async () => new Response(JSON.stringify({ uuid: 'user-1' }))) as unknown as typeof fetch;
+/** The API: /me, one household with one box whose MAC is written with colons. */
+const api = (async (url: string) => {
+  if (url.endsWith('/me')) return new Response(JSON.stringify({ uuid: 'user-1' }));
+  if (url.endsWith('/households')) return new Response(JSON.stringify([{ id: 'h1' }]));
+  if (url.endsWith('/households/h1/tonieboxes'))
+    return new Response(JSON.stringify([{ id: 'x', name: 'Kinderzimmer', macAddress: '6c:1d:eb:00:11:22' }]));
+  return new Response('', { status: 404 });
+}) as unknown as typeof fetch;
 
-function setup(token = async () => 'tok') {
+function setup(token = async () => 'tok', fetchFn = api) {
   const made: { url: string; options: IClientOptions; client: FakeMqtt }[] = [];
   const cloud = new CloudClient({
     token,
     boxIds: ['6C:1D:EB:00:11:22'],
     log: quiet,
-    fetch: me,
+    fetch: fetchFn,
     connect: (url, options) => {
       const client = new FakeMqtt();
       made.push({ url, options, client });
@@ -61,7 +68,7 @@ test('signs in with the user ID and the token, and subscribes to each box', asyn
   assert.equal(options.reconnectPeriod, 0);
   client.connected = true;
   client.emit('connect');
-  assert.deepEqual(client.subscribed, ['external/toniebox/6C1DEB001122/#']);
+  assert.deepEqual(client.subscribed, ['external/toniebox/6c:1d:eb:00:11:22/#'], 'the MAC as the cloud writes it');
   await cloud.close();
 });
 
@@ -73,11 +80,11 @@ test('state messages become box state; commands are published as JSON', async ()
   const { client } = made[0];
   client.connected = true;
   client.emit('connect');
-  client.emit('message', 'external/toniebox/6C1DEB001122/volume/state', Buffer.from('{"level":42}'));
+  client.emit('message', 'external/toniebox/6c:1d:eb:00:11:22/volume/state', Buffer.from('{"level":42}'));
   client.emit('message', 'external/toniebox/FFFFFFFFFFFF/volume/state', Buffer.from('{"level":1}'));
   assert.deepEqual(seen, [['6C1DEB001122', { volume: 42 }]]);
   await cloud.send('6C1DEB001122', volumeCommand(30));
-  assert.deepEqual(client.published, [['external/toniebox/6C1DEB001122/app-control/volume', '{"level":30}']]);
+  assert.deepEqual(client.published, [['external/toniebox/6c:1d:eb:00:11:22/app-control/volume', '{"level":30}']]);
   await cloud.close();
 });
 
@@ -104,4 +111,22 @@ test('a refusal by the broker stops reconnecting', async () => {
 test('sending while offline fails instead of pretending', async () => {
   const { cloud } = setup();
   await assert.rejects(cloud.send('6C1DEB001122', volumeCommand(1)));
+});
+
+test('the MAC is found under the usual field names', () => {
+  assert.deepEqual(cloudBox({ name: 'A', macAddress: 'AA:BB' }), { name: 'A', mac: 'AA:BB' });
+  assert.deepEqual(cloudBox({ mac: 'aabb' }), { name: 'Toniebox', mac: 'aabb' });
+  assert.equal(cloudBox({ id: 'x', name: 'B' }), undefined);
+});
+
+test('without the box list the IDs stay as configured', async () => {
+  const meOnly = (async (url: string) =>
+    url.endsWith('/me') ? new Response(JSON.stringify({ uuid: 'user-1' })) : new Response('', { status: 500 })) as unknown as typeof fetch;
+  const { cloud, made } = setup(async () => 'tok', meOnly);
+  await cloud.connect();
+  const { client } = made[0];
+  client.connected = true;
+  client.emit('connect');
+  assert.deepEqual(client.subscribed, ['external/toniebox/6C1DEB001122/#']);
+  await cloud.close();
 });
