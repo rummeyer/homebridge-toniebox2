@@ -12,6 +12,9 @@ import type { PlatformConfig } from './config.ts';
 import { BoxController } from './controller.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
 
+/** How long without a connection before the boxes count as offline. */
+const OFFLINE_AFTER_MS = 30_000;
+
 export class Toniebox2Platform implements DynamicPlatformPlugin {
   private readonly config: PlatformConfig;
   private readonly cached = new Map<string, PlatformAccessory>();
@@ -32,6 +35,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       });
       this.client = new CloudClient({
         token: () => auth.token(),
+        expires: () => auth.expires(),
         boxIds: this.config.boxes.map((b) => b.id),
         log,
       });
@@ -40,12 +44,22 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     }
 
     this.client.on('state', (boxId, change) => this.boxes.get(boxId)?.apply(change));
-    this.client.on('connected', () => log.info('Connected to the tonies cloud.'));
+    // A short break — a reconnect — does not make HomeKit say "not responding":
+    // the boxes count as offline only after OFFLINE_AFTER_MS without a connection.
+    let offline: NodeJS.Timeout | undefined;
+    this.client.on('connected', () => {
+      clearTimeout(offline);
+      offline = undefined;
+      log.debug('Connected to the tonies cloud.');
+    });
     this.client.on('disconnected', (reason) => {
-      log.warn(`Disconnected from the tonies cloud: ${reason}`);
-      for (const box of this.boxes.values()) {
-        box.apply({ online: false });
-      }
+      log.debug(`Disconnected from the tonies cloud: ${reason}`);
+      offline ??= setTimeout(() => {
+        log.warn('No connection to the tonies cloud; the boxes count as offline.');
+        for (const box of this.boxes.values()) {
+          box.apply({ online: false });
+        }
+      }, OFFLINE_AFTER_MS);
     });
 
     api.on('didFinishLaunching', () => this.start());

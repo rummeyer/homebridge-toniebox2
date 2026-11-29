@@ -18,6 +18,10 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - The connection to the tonies cloud: MQTT 5 over WebSocket, the account's user
   ID and access token as login, every box subscribed; reconnects with a
   growing pause and a fresh token, at once after a long-standing connection.
+- No break when the token runs out (every 5 minutes): shortly before, a new
+  connection with a fresh token takes over once it stands — by the refresh
+  token, not the password. The boxes count as offline only after 30 seconds
+  without a connection.
 - The boxes taken from the account: each MAC as the cloud writes it, a
   configured MAC only picks the box.
 - The box's state messages read as the box sends them: volume, playback,

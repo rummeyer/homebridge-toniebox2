@@ -42,8 +42,13 @@ export function backoff(attempt: number): number {
 /** MQTT 5 reason codes that mean the login was refused: no point retrying. */
 const REFUSED = new Set([134, 135, 138]);
 
+/** Renew the connection this long before its token runs out. */
+export const RENEW_BEFORE_MS = 90_000;
+
 export interface CloudOptions {
   token: () => Promise<string>;
+  /** When the token last handed out runs out, ms since the epoch. */
+  expires?: () => number;
   boxIds: string[];
   log: { info(m: string): void; warn(m: string): void; error(m: string): void; debug(m: string): void };
   /** For tests. */
@@ -64,6 +69,8 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   private timer?: NodeJS.Timeout;
   private closed = false;
   private connectedAt = 0;
+  private renewTimer?: NodeJS.Timeout;
+  private everConnected = false;
   private readonly logged = new Set<string>();
   private readonly options: CloudOptions;
   private readonly boxIds: string[];
@@ -103,6 +110,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   async close(): Promise<void> {
     this.closed = true;
     clearTimeout(this.timer);
+    clearTimeout(this.renewTimer);
     await this.client?.endAsync().catch(() => {});
   }
 
@@ -202,12 +210,25 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
       reconnectPeriod: 0,
       connectTimeout: 30_000,
     });
-    this.client = client;
+    this.client ??= client;
 
     client.on('connect', () => {
+      // A renewed connection replaces the one before only once it stands.
+      const before = this.client;
+      this.client = client;
+      if (before && before !== client) {
+        before.removeAllListeners();
+        before.on('error', () => {});
+        before.end(true);
+      }
       this.attempt = 0;
       this.connectedAt = Date.now();
+      if (!this.everConnected) {
+        this.everConnected = true;
+        this.options.log.info('Connected to the tonies cloud.');
+      }
       this.emit('connected');
+      this.scheduleRenewal();
       for (const id of this.boxIds) {
         client.subscribe(wireSubscription(this.wireId(id)), { qos: 0 }, (error) => {
           if (error) {
@@ -242,11 +263,44 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     });
   }
 
+  /**
+   * The broker ends a connection when its token runs out. Shortly before, a
+   * new connection with a fresh token is opened; it takes over once it stands.
+   */
+  private scheduleRenewal(): void {
+    clearTimeout(this.renewTimer);
+    const expires = this.options.expires?.() ?? 0;
+    if (!expires || this.closed) {
+      return;
+    }
+    const wait = Math.max(10_000, expires - RENEW_BEFORE_MS - Date.now());
+    this.renewTimer = setTimeout(() => void this.renew(), wait);
+  }
+
+  private async renew(): Promise<void> {
+    if (this.closed) {
+      return;
+    }
+    try {
+      const token = await this.options.token();
+      this.options.log.debug('Renewing the connection with a fresh token.');
+      this.open(token);
+    } catch (error) {
+      if (error instanceof LoginRefused) {
+        this.options.log.error(error.message);
+        this.closed = true;
+        return;
+      }
+      this.options.log.warn(`Could not renew the token: ${error instanceof Error ? error.message : error}`);
+      this.scheduleRenewal();
+    }
+  }
+
   private retry(wait = backoff(this.attempt++)): void {
     if (this.closed || this.timer) {
       return;
     }
-    this.options.log.info(`Connecting again in ${Math.round(wait / 1000)} s.`);
+    this.options.log.debug(`Connecting again in ${Math.round(wait / 1000)} s.`);
     this.timer = setTimeout(() => {
       this.timer = undefined;
       this.client?.removeAllListeners();

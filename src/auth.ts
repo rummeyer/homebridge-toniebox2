@@ -55,6 +55,11 @@ export class TonieAuth {
     this.now = options.now ?? Date.now;
   }
 
+  /** When the access token held runs out, ms since the epoch; 0 without one. */
+  expires(): number {
+    return this.tokens?.expires ?? 0;
+  }
+
   /** A valid access token: the one held, renewed, or from a new login. */
   async token(): Promise<string> {
     if (this.refused) {

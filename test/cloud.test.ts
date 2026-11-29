@@ -34,13 +34,14 @@ const api = (async (url: string) => {
   return new Response('', { status: 404 });
 }) as unknown as typeof fetch;
 
-function setup(token = async () => 'tok', fetchFn = api) {
+function setup(token = async () => 'tok', fetchFn = api, expires?: () => number) {
   const made: { url: string; options: IClientOptions; client: FakeMqtt }[] = [];
   const cloud = new CloudClient({
     token,
     boxIds: ['6C:1D:EB:00:11:22'],
     log: quiet,
     fetch: fetchFn,
+    expires,
     connect: (url, options) => {
       const client = new FakeMqtt();
       made.push({ url, options, client });
@@ -128,5 +129,28 @@ test('without the box list the IDs stay as configured', async () => {
   client.connected = true;
   client.emit('connect');
   assert.deepEqual(client.subscribed, ['external/toniebox/6C1DEB001122/#']);
+  await cloud.close();
+});
+
+test('shortly before the token runs out, a new connection takes over without a gap', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  let n = 0;
+  const { cloud, made } = setup(async () => `tok${++n}`, api, () => Date.now() + 300_000);
+  const events: string[] = [];
+  cloud.on('connected', () => events.push('connected'));
+  cloud.on('disconnected', () => events.push('disconnected'));
+  await cloud.connect();
+  made[0].client.connected = true;
+  made[0].client.emit('connect');
+  t.mock.timers.tick(300_000 - 90_000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(made.length, 2, 'a second connection was opened');
+  assert.equal(made[1].options.password, 'tok2', 'with a fresh token');
+  made[1].client.connected = true;
+  made[1].client.emit('connect');
+  made[0].client.emit('close');
+  assert.deepEqual(events, ['connected', 'connected'], 'the old one closing is no break');
+  await cloud.send('6C1DEB001122', volumeCommand(3));
+  assert.equal(made[1].client.published.length, 1, 'commands go over the new connection');
   await cloud.close();
 });
