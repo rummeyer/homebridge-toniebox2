@@ -39,6 +39,11 @@ export function playbackCommand(action: PlaybackAction): Command {
   return { topic: CONTROL_TOPICS.playback, payload: { action } };
 }
 
+/** To a chapter's beginning, as the app's chapter list does. */
+export function positionCommand(chapter: number): Command {
+  return { topic: CONTROL_TOPICS.playback, payload: { action: 'setPosition', chapter, ms: 0 } };
+}
+
 /** Box IDs are MAC addresses; written without separators, in upper case. */
 export function normalizeBoxId(id: string): string {
   return id.trim().toUpperCase().replace(/[:\-\s]/g, '');

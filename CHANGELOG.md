@@ -27,3 +27,7 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - The box's state messages read as the box sends them: volume, playback,
   online, battery and charging, headphones; each kind logged once.
 - Volume set in the box's own steps, the scale learned from its reports.
+- A light *Kapitel*: its brightness how far the story is, 100 % the last
+  chapter; slid, it jumps to the chapter. The number of chapters comes from
+  tonies-json, the open catalogue of all tonies, fetched once a week.
+- A switch *Von vorn*, starting the story over.

@@ -13,6 +13,7 @@ import type { CloudBox } from './client.ts';
 import { BoxController } from './controller.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
 import { normalizeBoxId } from './topics.ts';
+import { TrackCatalogue } from './tracks.ts';
 
 /** How long without a connection before the boxes count as offline. */
 const OFFLINE_AFTER_MS = 30_000;
@@ -22,6 +23,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
   private readonly cached = new Map<string, PlatformAccessory>();
   private readonly boxes = new Map<string, BoxController>();
   private readonly client: TonieClient;
+  private readonly catalogue: TrackCatalogue;
 
   constructor(
     private readonly log: Logging,
@@ -45,7 +47,27 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       this.client = new UnavailableClient((message) => log.warn(message));
     }
 
-    this.client.on('state', (boxId, change) => this.boxes.get(boxId)?.apply(change));
+    this.catalogue = new TrackCatalogue({
+      file: join(api.user.storagePath(), 'toniebox2-tracks.json'),
+      warn: (message) => log.warn(message),
+    });
+    this.client.on('state', (boxId, change) => {
+      const box = this.boxes.get(boxId);
+      if (!box) {
+        return;
+      }
+      const before = box.state.contentId;
+      box.apply(change);
+      // Another tonie, another story: how many chapters it has.
+      if (change.contentId !== undefined && change.contentId !== before) {
+        box.apply({ chapters: undefined });
+        void this.catalogue.chapters(change.contentId).then((chapters) => {
+          if (chapters && box.state.contentId === change.contentId) {
+            box.apply({ chapters });
+          }
+        });
+      }
+    });
     this.client.on('boxes', (boxes) => this.reconcile(boxes));
     // A short break — a reconnect — does not make HomeKit say "not responding":
     // the boxes count as offline only after OFFLINE_AFTER_MS without a connection.

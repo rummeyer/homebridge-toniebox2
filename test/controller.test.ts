@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { BoxController, clampPercent, levelFor } from '../src/controller.ts';
+import { BoxController, chapterAt, chapterPercent, clampPercent, levelFor } from '../src/controller.ts';
 import { FakeClient } from './fake-client.ts';
 
 test('percentages are clamped and rounded', () => {
@@ -74,4 +74,37 @@ test('the scale is learned from the box, from its highest step seen', () => {
   assert.equal(box.maxLevel, 16);
   box.apply({ volume: 6, volumeLevel: 1 });
   assert.equal(box.maxLevel, 16, 'a lower step does not overwrite');
+});
+
+test('the chapter as a share of the story, 100 % the last', () => {
+  assert.equal(chapterPercent(8, 14), 57);
+  assert.equal(chapterPercent(14, 14), 100);
+  assert.equal(chapterPercent(1, 14), 7);
+  assert.equal(chapterPercent(3, undefined), 0, 'count not known');
+  assert.equal(chapterPercent(undefined, 14), 0);
+});
+
+test('a percentage points to the nearest chapter, as it is shown', () => {
+  assert.equal(chapterAt(100, 14), 14);
+  assert.equal(chapterAt(57, 14), 8);
+  assert.equal(chapterAt(1, 14), 1);
+  assert.equal(chapterAt(0, 14), 1);
+  for (let c = 1; c <= 14; c++) {
+    assert.equal(chapterAt(chapterPercent(c, 14), 14), c, `round trip ${c}`);
+  }
+});
+
+test('setting the chapter light jumps there; the same chapter sends nothing', async () => {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  await assert.rejects(box.setChapterPercent(50), /not known/);
+  box.apply({ chapter: 8, chapters: 14 });
+  await box.setChapterPercent(57);
+  await box.setChapterPercent(100);
+  await box.restart();
+  assert.deepEqual(
+    client.sent.map((s) => s.command.payload),
+    [{ action: 'setPosition', chapter: 14, ms: 0 }, { action: 'restart' }],
+  );
+  assert.equal(box.state.chapter, 14);
 });

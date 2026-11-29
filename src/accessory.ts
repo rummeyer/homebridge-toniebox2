@@ -2,14 +2,17 @@ import type { API, CharacteristicValue, PlatformAccessory, Service, WithUUID } f
 
 import type { BoxState } from './client.ts';
 import type { BoxController } from './controller.ts';
+import { chapterPercent } from './controller.ts';
 
 /**
  * A Toniebox 2 in HomeKit:
  * - a light whose brightness is the volume (the Home app has no usable volume
  *   control for speakers), off meaning silent;
  * - a switch for play and pause;
- * - optionally two switches for next and previous chapter, which turn back
- *   off on their own;
+ * - a light for the chapter: its brightness how far the story is, 100 % the
+ *   last chapter; set, it jumps there;
+ * - optionally switches for next and previous chapter and for starting over,
+ *   which turn back off on their own;
  * - the battery.
  * Characteristics read from the controller's state; while the box is offline
  * they answer with "not responding".
@@ -17,6 +20,7 @@ import type { BoxController } from './controller.ts';
 export class BoxAccessory {
   private readonly volume: Service;
   private readonly playing: Service;
+  private readonly chapter: Service;
   private readonly battery: Service;
   private readonly skips: Service[] = [];
 
@@ -44,6 +48,18 @@ export class BoxAccessory {
       .onGet(() => this.read((s) => s.volume ?? 0))
       .onSet((value) => box.setVolume(Number(value)));
 
+    // How far the story is: brightness the chapter's share, 100 % the last;
+    // set, it jumps to the chapter. On and off play and pause.
+    this.chapter = this.service(Service.Lightbulb, 'Kapitel', 'chapter');
+    this.chapter
+      .getCharacteristic(Characteristic.On)
+      .onGet(() => this.read((s) => s.playing ?? false))
+      .onSet((value) => box.setPlaying(Boolean(value)));
+    this.chapter
+      .getCharacteristic(Characteristic.Brightness)
+      .onGet(() => this.read((s) => chapterPercent(s.chapter, s.chapters)))
+      .onSet((value) => box.setChapterPercent(Number(value)));
+
     this.playing = this.service(Service.Switch, 'Wiedergabe', 'playing');
     this.playing
       .getCharacteristic(Characteristic.On)
@@ -53,8 +69,9 @@ export class BoxAccessory {
     if (skipButtons) {
       this.skips.push(this.button('Nächstes Kapitel', 'next', () => box.next()));
       this.skips.push(this.button('Voriges Kapitel', 'previous', () => box.previous()));
+      this.skips.push(this.button('Von vorn', 'restart', () => box.restart()));
     } else {
-      for (const sub of ['next', 'previous']) {
+      for (const sub of ['next', 'previous', 'restart']) {
         const old = accessory.getServiceById(Service.Switch, sub);
         if (old) {
           accessory.removeService(old);
@@ -87,6 +104,10 @@ export class BoxAccessory {
     }
     if (state.playing !== undefined) {
       this.playing.updateCharacteristic(Characteristic.On, state.playing);
+      this.chapter.updateCharacteristic(Characteristic.On, state.playing);
+    }
+    if (state.chapter !== undefined || state.chapters !== undefined) {
+      this.chapter.updateCharacteristic(Characteristic.Brightness, chapterPercent(state.chapter, state.chapters));
     }
     if (state.battery !== undefined) {
       this.battery.updateCharacteristic(Characteristic.BatteryLevel, state.battery);

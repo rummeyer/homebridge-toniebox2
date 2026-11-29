@@ -12,6 +12,12 @@ export interface BoxState {
   volumeLevel?: number;
   /** 0–100 */
   battery?: number;
+  /** The chapter playing, counted from 1. */
+  chapter?: number;
+  /** How many chapters the content has, if known. */
+  chapters?: number;
+  /** The content's audio ID, as the box reports it (contentVersion). */
+  contentId?: number;
   charging?: boolean;
   headphones?: boolean;
 }

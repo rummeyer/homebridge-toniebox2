@@ -34,8 +34,11 @@ test('an unknown message says nothing', () => {
 test('the formats the box sends', () => {
   assert.deepEqual(parseState('toniebox/volume/state', '{"level":1,"hardwarePercentage":5}'), { volume: 5, volumeLevel: 1 });
   assert.deepEqual(
-    parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":false,"blocked":false,"ended":false,"chapter":2}'),
-    { playing: true },
+    parseState(
+      'toniebox/playback/state',
+      '{"tonie":"8CC0","paused":false,"blocked":false,"ended":false,"contentVersion":1673445177,"chapter":2}',
+    ),
+    { playing: true, chapter: 2, contentId: 1673445177 },
   );
   assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":true,"ended":false}'), { playing: false });
   assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":false,"ended":true}'), { playing: false });

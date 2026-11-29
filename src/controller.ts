@@ -1,5 +1,5 @@
 import type { BoxState, TonieClient } from './client.ts';
-import { playbackCommand, volumeCommand } from './topics.ts';
+import { playbackCommand, positionCommand, volumeCommand } from './topics.ts';
 
 /** Clamps and rounds a HomeKit percentage. */
 export function clampPercent(value: number): number {
@@ -15,6 +15,19 @@ export const DEFAULT_MAX_LEVEL = 20;
 /** The box's step for a percentage, on a scale whose top step is maxLevel. */
 export function levelFor(percent: number, maxLevel: number): number {
   return Math.round((clampPercent(percent) * maxLevel) / 100);
+}
+
+/** How far the chapter is through the content, 100 % the last. */
+export function chapterPercent(chapter: number | undefined, chapters: number | undefined): number {
+  if (!chapter || !chapters) {
+    return 0;
+  }
+  return clampPercent((Math.min(chapter, chapters) * 100) / chapters);
+}
+
+/** The chapter a percentage points to: the nearest, as chapterPercent shows it. */
+export function chapterAt(percent: number, chapters: number): number {
+  return Math.min(chapters, Math.max(1, Math.round((clampPercent(percent) * chapters) / 100)));
 }
 
 /**
@@ -69,6 +82,24 @@ export class BoxController {
   /** Volume as on/off, for a light's On: off is silence, on is the last volume. */
   async setSound(on: boolean): Promise<void> {
     await this.setVolume(on ? this.lastVolume : 0);
+  }
+
+  /** Jumps to the chapter a percentage points to; nothing while the count is unknown. */
+  async setChapterPercent(percent: number): Promise<void> {
+    const chapters = this.state.chapters;
+    if (!chapters) {
+      throw new Error('the number of chapters is not known');
+    }
+    const chapter = chapterAt(percent, chapters);
+    if (chapter === this.state.chapter) {
+      return;
+    }
+    await this.client.send(this.id, positionCommand(chapter));
+    this.apply({ chapter });
+  }
+
+  async restart(): Promise<void> {
+    await this.client.send(this.id, playbackCommand('restart'));
   }
 
   async next(): Promise<void> {

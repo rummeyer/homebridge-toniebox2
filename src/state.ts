@@ -75,7 +75,14 @@ export function parseState(topic: string, payload: string): BoxState | undefined
       if (paused !== undefined) {
         const ended = bool(data, 'ended') ?? false;
         const tonie = data.tonie;
-        return { playing: !paused && !ended && tonie !== null && tonie !== '' };
+        const playing = !paused && !ended && tonie !== null && tonie !== undefined && tonie !== '';
+        const chapter = num(data, 'chapter');
+        const contentId = num(data, 'contentVersion');
+        return {
+          playing,
+          ...(chapter === undefined ? {} : { chapter: Math.round(chapter) }),
+          ...(contentId === undefined ? {} : { contentId }),
+        };
       }
       const playing = bool(data, 'playing', 'isPlaying');
       if (playing !== undefined) {

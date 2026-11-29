@@ -6,7 +6,7 @@
 <h1 align="center">homebridge-toniebox2</h1>
 
 <p align="center">
-  The <b>Toniebox 2</b> in the Apple Home app: its <b>volume</b>, <b>play and pause</b>, the <b>next and previous chapter</b>, and its <b>battery</b> &mdash; live, as the tonies app sees it.
+  The <b>Toniebox 2</b> in the Apple Home app: its <b>volume</b>, <b>play and pause</b>, <b>how far the story is</b> and a jump to any chapter, and its <b>battery</b> &mdash; live, as the tonies app sees it.
 </p>
 
 <p align="center">
@@ -23,8 +23,9 @@
 
 Sign in with your **tonies account**, and each of your Tonieboxen 2 — found
 in the account, nothing else to enter — becomes an accessory in HomeKit: a **light** whose brightness is the **volume**, a
-**switch** that plays and pauses, two that **skip a chapter**, and the
-**battery**. What the box does — a figure put on, the volume turned at its
+**light** whose brightness is **how far the story is** — slide it to jump to a
+chapter — a **switch** that plays and pauses, switches that **skip a chapter**
+or **start over**, and the **battery**. What the box does — a figure put on, the volume turned at its
 ears, the battery running low — shows in the Home app within a second.
 
 The plugin talks to the box the way the tonies app does: through the
@@ -63,8 +64,9 @@ plugin never names them again.
 | In HomeKit | |
 |---|---|
 | **Light *Lautstärke*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume |
+| **Light *Kapitel*** | Its brightness is how far the story is: chapter 8 of 14 is 57 %, the last one 100 %. Slide it to jump to the chapter nearest; on and off play and pause |
 | **Switch *Wiedergabe*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
-| **Switches *Nächstes / Voriges Kapitel*** | Skip a chapter forward or back, then turn back off on their own (can be left out) |
+| **Switches *Nächstes / Voriges Kapitel*, *Von vorn*** | Skip a chapter forward or back, or start the story over, then turn back off on their own (can be left out) |
 | **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
 
 The volume is a light because the Home app has no volume control it shows for
@@ -147,7 +149,7 @@ at the next restart; one no longer in it is removed.
 |---|---|---|
 | `username` | none | Your tonies account's email |
 | `password` | none | Its password |
-| `skipButtons` | `true` | Whether each box has the two switches for the next and previous chapter |
+| `skipButtons` | `true` | Whether each box has the switches for the next and previous chapter and for starting over |
 
 Without an account there are no boxes, and the log says so.
 
@@ -175,6 +177,15 @@ connection with it, and lets the first one go once the second stands — so
 there is no break, and the boxes never flicker to *not responding*. Should the
 connection drop all the same, it comes back after 1 second, then after 5, 10,
 20 … up to 5 minutes between tries.
+
+**The chapters.** The box reports the chapter it plays and the audio ID of
+its content, not how many chapters there are. Those come from
+[tonies-json](https://github.com/toniebox-reverse-engineering/tonies-json),
+the open catalogue of all tonies: the plugin fetches it once a week, keeps
+only the number of tracks per audio ID, and looks each content up there. A
+content the catalogue does not know — a Creative-Tonie's own recordings, say
+— shows its chapter light at 0 % and cannot be jumped in, until the plugin
+learns those too.
 
 **The volume.** The box counts its volume in **steps** — on a Toniebox 2 one
 step was 5 % — and reports both the step and its percentage. HomeKit shows the
@@ -233,10 +244,12 @@ app: `external/toniebox/6C1DEB001122/volume/state`.
 | Topic | Direction | Payload |
 |---|---|---|
 | `toniebox/app-control/volume` | to the box | `{ "level": 4 }` — a step |
-| `toniebox/app-control/playback` | to the box | `{ "action": "start" \| "pause" \| "next" \| "prev" \| "restart" }` |
+| `toniebox/app-control/playback` | to the box | `{ "action": "start" \| "pause" \| "next" \| "prev" \| "restart" }`, or `{ "action": "setPosition", "chapter": 8, "ms": 0 }` |
 | `toniebox/app-control/sleep` | to the box | the sleep timer; not used yet |
+| `toniebox/app-control/stl` | to the box | the night light; not used yet |
+| `toniebox/app-control/alarm-preview` | to the box | the alarm; not used yet |
 | `toniebox/volume/state` | from the box | `{"level":1,"hardwarePercentage":5}` |
-| `toniebox/playback/state` | from the box | `{"tonie":"…","paused":false,"ended":false,"chapter":2,"chapterDuration":390.0,…}` |
+| `toniebox/playback/state` | from the box | `{"tonie":"…","paused":false,"ended":false,"contentVersion":1673445177,"chapter":2,"chapterDuration":390.0,…}` — `contentVersion` is the audio ID of tonies-json |
 | `toniebox/online-state` | from the box | `{"onlineState":"connected"}` |
 | `toniebox/metrics/battery` | from the box | `{"percent":41,"status":"discharging",…}` |
 | `toniebox/metrics/headphones` | from the box | `{"speaker":{"output":true},"connected":[]}` |
