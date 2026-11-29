@@ -61,10 +61,22 @@ export function parseState(topic: string, payload: string): BoxState | undefined
   }
   switch (topic) {
     case STATE_TOPICS.volume: {
+      // {"level":1,"hardwarePercentage":5}: a step, and the step as a percentage.
+      const percent = num(data, 'hardwarePercentage', 'percent');
       const level = num(data, 'level', 'volume', 'value');
-      return level === undefined ? undefined : { volume: clamp(level) };
+      if (percent === undefined) {
+        return level === undefined ? undefined : { volume: clamp(level) };
+      }
+      return { volume: clamp(percent), ...(level === undefined ? {} : { volumeLevel: Math.round(level) }) };
     }
     case STATE_TOPICS.playback: {
+      // {"tonie":"…","paused":false,"ended":false,…}
+      const paused = bool(data, 'paused');
+      if (paused !== undefined) {
+        const ended = bool(data, 'ended') ?? false;
+        const tonie = data.tonie;
+        return { playing: !paused && !ended && tonie !== null && tonie !== '' };
+      }
       const playing = bool(data, 'playing', 'isPlaying');
       if (playing !== undefined) {
         return { playing };
@@ -80,12 +92,16 @@ export function parseState(topic: string, payload: string): BoxState | undefined
       if (online !== undefined) {
         return { online };
       }
-      const state = text(data, 'state', 'status', 'value');
+      const state = text(data, 'onlineState', 'state', 'status', 'value');
       return state === undefined ? undefined : { online: state === 'connected' || state === 'online' };
     }
     case STATE_TOPICS.battery: {
-      const level = num(data, 'level', 'percent', 'battery', 'value');
-      const charging = bool(data, 'charging', 'isCharging');
+      // {"percent":41,"status":"discharging",…}
+      const level = num(data, 'percent', 'level', 'battery', 'value');
+      const status = text(data, 'status');
+      const charging =
+        bool(data, 'charging', 'isCharging') ??
+        (status === undefined ? undefined : status === 'charging' || status === 'full');
       if (level === undefined && charging === undefined) {
         return undefined;
       }
@@ -95,6 +111,10 @@ export function parseState(topic: string, payload: string): BoxState | undefined
       };
     }
     case STATE_TOPICS.headphones: {
+      // {"speaker":{"output":true},"connected":[]}: a list of what is plugged in.
+      if (Array.isArray(data.connected)) {
+        return { headphones: data.connected.length > 0 };
+      }
       const headphones = bool(data, 'connected', 'headphones', 'value');
       return headphones === undefined ? undefined : { headphones };
     }

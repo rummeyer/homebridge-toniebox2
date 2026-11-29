@@ -9,6 +9,14 @@ export function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, Math.round(value)));
 }
 
+/** Until the box has told its scale: one step at 5 %, as seen on a Toniebox 2. */
+export const DEFAULT_MAX_LEVEL = 20;
+
+/** The box's step for a percentage, on a scale whose top step is maxLevel. */
+export function levelFor(percent: number, maxLevel: number): number {
+  return Math.round((clampPercent(percent) * maxLevel) / 100);
+}
+
 /**
  * One box: what HomeKit asks of it, turned into commands, and the state the
  * box reports, kept for HomeKit to read. Free of HAP so it can be tested.
@@ -17,6 +25,10 @@ export class BoxController {
   readonly state: BoxState = {};
   /** The last volume above zero, to come back to when switched on again. */
   private lastVolume = 30;
+  /** The box's top volume step, learned from what it reports. */
+  maxLevel = DEFAULT_MAX_LEVEL;
+  /** The step the scale was learned from: a higher one is more exact. */
+  private learnedFrom = 0;
 
   readonly id: string;
   private readonly client: TonieClient;
@@ -33,6 +45,10 @@ export class BoxController {
     Object.assign(this.state, change);
     if (change.volume !== undefined && change.volume > 0) {
       this.lastVolume = change.volume;
+      if (change.volumeLevel !== undefined && change.volumeLevel >= this.learnedFrom && change.volumeLevel > 0) {
+        this.maxLevel = Math.max(1, Math.round((change.volumeLevel * 100) / change.volume));
+        this.learnedFrom = change.volumeLevel;
+      }
     }
     this.onChange(this.state);
   }
@@ -44,8 +60,10 @@ export class BoxController {
 
   async setVolume(percent: number): Promise<void> {
     const volume = clampPercent(percent);
-    await this.client.send(this.id, volumeCommand(volume));
-    this.apply({ volume });
+    const level = levelFor(volume, this.maxLevel);
+    await this.client.send(this.id, volumeCommand(level));
+    // Shown as the step it became, until the box confirms.
+    this.apply({ volume: Math.round((level * 100) / this.maxLevel), volumeLevel: level });
   }
 
   /** Volume as on/off, for a light's On: off is silence, on is the last volume. */

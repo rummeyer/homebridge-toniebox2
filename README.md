@@ -8,9 +8,10 @@ pause, next and previous chapter, and the battery.
 
 ## Status
 
-**Work in progress.** Signs in to your tonies account and connects to the
-tonies cloud. The formats of the box's state messages are not documented yet;
-the plugin logs each kind of message once, so they can be filled in.
+**Work in progress.** Signs in to your tonies account, finds your boxes, and
+shows volume, playback, battery and online state live. Setting the volume and
+play/pause are sent to the box; the box's volume steps are learned from what
+it reports.
 
 ## What it shows in HomeKit
 
@@ -57,17 +58,20 @@ broker for the Toniebox 2 uses the same layout.
 | `toniebox/app-control/volume` | to the box | `{ "level": … }` |
 | `toniebox/app-control/playback` | to the box | `{ "action": "start" \| "pause" \| "next" \| "prev" \| "restart" }` |
 | `toniebox/app-control/sleep` | to the box | sleep timer, format not known yet |
-| `toniebox/volume/state` | from the box | |
-| `toniebox/playback/state` | from the box | |
-| `toniebox/online-state` | from the box | |
-| `toniebox/metrics/battery` | from the box | |
-| `toniebox/metrics/headphones` | from the box | |
+| `toniebox/volume/state` | from the box | `{"level":1,"hardwarePercentage":5}` — a step, and the step as a percentage |
+| `toniebox/playback/state` | from the box | `{"tonie":"…","paused":false,"ended":false,"chapter":2,"chapterDuration":390.0,…}` |
+| `toniebox/online-state` | from the box | `{"onlineState":"connected"}` |
+| `toniebox/metrics/battery` | from the box | `{"percent":41,"status":"discharging",…}` |
+| `toniebox/metrics/headphones` | from the box | `{"speaker":{"output":true},"connected":[]}` |
+| `toniebox/app-reply/bedtime-state` | from the box | `{"stl":{"state":"off","defaultDuration":1800}}` |
 
-The box's own settings give volume limits in percent (`max_volume: 100`,
-`bedtime_max_volume: 75`); the plugin takes `level` to be a percentage as well,
-which is not confirmed yet.
+The volume command takes a step (`level`), not a percentage; the plugin learns
+the scale from the box's reports (one step was 5 % on a Toniebox 2) and turns
+HomeKit's percentage into a step.
 
-Still open: the formats of the state messages.
+The boxes are listed with `GET /v2/households` and
+`GET /v2/households/{id}/tonieboxes`; the plugin takes each MAC from there, as
+the cloud writes it.
 
 ## Development
 

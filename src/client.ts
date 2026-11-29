@@ -8,6 +8,8 @@ export interface BoxState {
   playing?: boolean;
   /** 0–100 */
   volume?: number;
+  /** The box's own volume step, which commands are given in. */
+  volumeLevel?: number;
   /** 0–100 */
   battery?: number;
   charging?: boolean;

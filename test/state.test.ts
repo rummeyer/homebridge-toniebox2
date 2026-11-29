@@ -30,3 +30,22 @@ test('an unknown message says nothing', () => {
   assert.equal(parseState('toniebox/fresh-tonies', '{"tonie":"x"}'), undefined);
   assert.equal(parseState('toniebox/volume/state', ''), undefined);
 });
+
+test('the formats the box sends', () => {
+  assert.deepEqual(parseState('toniebox/volume/state', '{"level":1,"hardwarePercentage":5}'), { volume: 5, volumeLevel: 1 });
+  assert.deepEqual(
+    parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":false,"blocked":false,"ended":false,"chapter":2}'),
+    { playing: true },
+  );
+  assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":true,"ended":false}'), { playing: false });
+  assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":false,"ended":true}'), { playing: false });
+  assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":null,"paused":false,"ended":false}'), { playing: false });
+  assert.deepEqual(parseState('toniebox/online-state', '{"onlineState":"connected"}'), { online: true });
+  assert.deepEqual(parseState('toniebox/metrics/battery', '{"percent":41,"raw":47,"current":-0.209,"status":"discharging"}'), {
+    battery: 41,
+    charging: false,
+  });
+  assert.deepEqual(parseState('toniebox/metrics/battery', '{"percent":90,"status":"charging"}'), { battery: 90, charging: true });
+  assert.deepEqual(parseState('toniebox/metrics/headphones', '{"speaker":{"output":true},"connected":[]}'), { headphones: false });
+  assert.deepEqual(parseState('toniebox/metrics/headphones', '{"speaker":{"output":false},"connected":["jack"]}'), { headphones: true });
+});

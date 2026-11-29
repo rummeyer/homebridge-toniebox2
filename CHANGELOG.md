@@ -18,5 +18,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - The connection to the tonies cloud: MQTT 5 over WebSocket, the account's user
   ID and access token as login, every box subscribed; reconnects with a
   growing pause and a fresh token, at once after a long-standing connection.
-- State messages read under the usual field names; each kind is logged once,
-  as its format is not documented yet.
+- The boxes taken from the account: each MAC as the cloud writes it, a
+  configured MAC only picks the box.
+- The box's state messages read as the box sends them: volume, playback,
+  online, battery and charging, headphones; each kind logged once.
+- Volume set in the box's own steps, the scale learned from its reports.
