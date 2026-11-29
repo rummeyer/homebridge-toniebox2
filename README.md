@@ -1,88 +1,280 @@
-# homebridge-toniebox2
 
-Homebridge plugin that brings the **Toniebox 2** into HomeKit: volume, play and
-pause, next and previous chapter, and the battery.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/icon.png" alt="" width="120" height="120">
+</p>
 
-> **Unofficial.** This plugin is not made, endorsed or supported by tonies GmbH.
-> "Toniebox" and "tonies" are trademarks of tonies GmbH.
+<h1 align="center">homebridge-toniebox2</h1>
 
-## Status
+<p align="center">
+  The <b>Toniebox 2</b> in the Apple Home app: its <b>volume</b>, <b>play and pause</b>, the <b>next and previous chapter</b>, and its <b>battery</b> &mdash; live, as the tonies app sees it.
+</p>
 
-**Work in progress.** Signs in to your tonies account, finds your boxes, and
-shows volume, playback, battery and online state live. Setting the volume and
-play/pause are sent to the box; the box's volume steps are learned from what
-it reports.
+<p align="center">
+  <a href="https://github.com/rummeyer/homebridge-toniebox2/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="Licence"></a>
+  <img src="https://img.shields.io/badge/homebridge-%E2%89%A5%202.0.0-purple" alt="Homebridge 2.0.0+">
+  <img src="https://img.shields.io/badge/node-22%20%7C%2024%20%7C%2026-green" alt="Node 22, 24 or 26">
+</p>
 
-## What it shows in HomeKit
+<p align="center">
+  <a href="https://buymeacoffee.com/rummeyer"><img src="https://img.shields.io/badge/donate-Buy%20Me%20a%20Coffee-yellow" alt="Buy Me a Coffee"></a>
+</p>
 
-| HomeKit | Toniebox 2 |
+---
+
+Sign in with your **tonies account**, and each of your Tonieboxen 2 becomes an
+accessory in HomeKit: a **light** whose brightness is the **volume**, a
+**switch** that plays and pauses, two that **skip a chapter**, and the
+**battery**. What the box does — a figure put on, the volume turned at its
+ears, the battery running low — shows in the Home app within a second.
+
+The plugin talks to the box the way the tonies app does: through the
+**tonies cloud**, which the box stays connected to. Nothing to install on the
+box, nothing to open up.
+
+> **Unofficial.** This plugin is not made, endorsed or supported by
+> tonies GmbH. "Toniebox" and "tonies" are trademarks of tonies GmbH. It uses
+> the tonies cloud as the app does, with your own account; tonies may change
+> it at any time.
+
+> **Work in progress.** Reading the box — volume, playback, battery, online —
+> works. Setting the volume and play/pause are sent as the app sends them, and
+> are being tried out on a real box.
+
+## Contents
+
+- [In the Home app](#in-the-home-app)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Setting up](#setting-up)
+- [Settings](#settings)
+- [How it works](#how-it-works)
+- [Your account](#your-account)
+- [Troubleshooting](#troubleshooting)
+- [Protocol notes](#protocol-notes)
+- [Support](#support)
+- [Licence](#licence)
+
+## In the Home app
+
+Each box is an accessory of its own, named as you named it in the settings:
+
+| In HomeKit | |
 |---|---|
-| Light *Lautstärke*, brightness | Volume 0–100 %. Off is silent; on again returns to the last volume. A light because the Home app has no usable volume control for speakers. |
-| Switch *Wiedergabe* | Play / pause |
-| Switches *Nächstes / Voriges Kapitel* | Skip a chapter; they turn back off on their own (can be switched off) |
-| Battery | Level, low below 20 %, charging |
+| **Light *Lautstärke*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume |
+| **Switch *Wiedergabe*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
+| **Switches *Nächstes / Voriges Kapitel*** | Skip a chapter forward or back, then turn back off on their own (can be left out) |
+| **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
 
-While a box is offline, HomeKit shows it as *not responding*.
+The volume is a light because the Home app has no volume control it shows for
+a speaker of this kind; a light's slider does the job, in automations too.
 
-## Configuration
+The box keeps its own limits: the **highest volume** set in the tonies app,
+and the bedtime one, hold whatever HomeKit asks for.
+
+While a box is offline — switched off, out of Wi-Fi, its battery empty — the
+Home app shows it as **not responding**. A short break of the connection to
+the cloud, a minute's Wi-Fi hiccup, does not: a box counts as offline only
+after 30 seconds without a connection.
+
+### Ideas for automations
+
+- **Bedtime**: at 19:30 the volume down to 20 %; at 20:00, if it still plays,
+  pause it.
+- **Quiet at night**: the house's *Good Night* scene sets the box to 10 %, so
+  a figure put on at night does not wake anyone.
+- **Leaving home**: when the last person leaves, pause it.
+- **Battery low**: the battery's *low* as a notification, so the box is on
+  its charger before the next evening.
+- **Lights with the story**: while *Wiedergabe* is on in the evening, the
+  child's night light on, dimmed; off again a while after it stops.
+
+## Requirements
+
+- **Homebridge 2** and **Node.js 22.18, 24 or 26**
+- A **Toniebox 2**, set up in the tonies app, in Wi-Fi
+- A **tonies account** with an email and a password. Signing in with Apple or
+  Google is not supported; set a password for your account in the tonies app
+  if you have none.
+- Internet: the box and the plugin both reach the tonies cloud. The Toniebox 1
+  is not supported — it has no live connection to be controlled through.
+
+## Installation
+
+Install it from the plugin's folder until it is on npm:
+
+```bash
+cd /var/lib/homebridge
+sudo -u homebridge npm install /path/to/homebridge-toniebox2
+```
+
+Run it as a **child bridge**, so that a slow cloud never holds up the rest of
+Homebridge: the plugin's bridge settings in the Homebridge UI, or `"_bridge"`
+in config.json.
+
+## Setting up
+
+**1. Your account.** Open the plugin's settings in the Homebridge UI and enter
+the **email and password** of your tonies account. They stay in Homebridge's
+config; the plugin signs in with them once, and from then on with a token (see
+[Your account](#your-account)).
+
+**2. Your boxes.** **+ Add** each box: a name for HomeKit, and its **MAC
+address** — written any way, with or without colons, in any case. After
+signing in the plugin lists the boxes of your account in the log:
+
+```
+[Toniebox 2] Box in the cloud: "Kinderzimmer", MAC 6C1DEB001122
+```
+
+so the MAC can be taken from there, or from your router's list of devices.
+
+**3. The Home app.** Restart the child bridge, and add it with its code or QR
+code from the Homebridge UI. Each box appears as an accessory.
 
 ```json
 {
   "platform": "Toniebox2",
+  "name": "Toniebox 2",
   "username": "you@example.com",
   "password": "…",
   "boxes": [
-    { "name": "Kinderzimmer", "id": "6c:1d:eb:00:11:22" }
+    { "name": "Kinderzimmer", "id": "6C:1D:EB:00:11:22" }
   ],
   "skipButtons": true
 }
 ```
 
-Or set it up in the Homebridge UI. The `id` is the box's MAC address — your
-router's list of devices shows it — with or without separators.
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `username` | none | Your tonies account's email |
+| `password` | none | Its password |
+| `boxes` | none | The boxes, each a `name` for HomeKit and an `id` — its MAC address, any way written |
+| `skipButtons` | `true` | Whether each box has the two switches for the next and previous chapter |
+
+Without an account the boxes are added to HomeKit but stay offline, and the
+log says why.
+
+## How it works
+
+**Signing in.** The tonies account is a Keycloak one, at `login.tonies.com`:
+the plugin signs in there with your email and password (OpenID Connect) and
+gets an **access token**, good for five minutes, and a **refresh token**, by
+which it gets the next access token without the password.
+
+**The boxes.** With the access token it asks the tonies API for your
+households and their boxes, once, and takes each box's MAC as the cloud writes
+it.
+
+**The live connection.** The tonies cloud speaks **MQTT 5** over a secure
+WebSocket, at `ici.tonie.cloud`, and the box is connected to it all along. The
+plugin signs in there with your account's user ID and the access token, and
+subscribes to everything each of your boxes reports; commands — a volume, play,
+pause, a chapter — it publishes as the app does.
+
+**Five minutes at a time.** The cloud ends a connection when its token runs
+out. A minute and a half before, the plugin gets a fresh token, opens a second
+connection with it, and lets the first one go once the second stands — so
+there is no break, and the boxes never flicker to *not responding*. Should the
+connection drop all the same, it comes back after 1 second, then after 5, 10,
+20 … up to 5 minutes between tries.
+
+**The volume.** The box counts its volume in **steps** — on a Toniebox 2 one
+step was 5 % — and reports both the step and its percentage. HomeKit shows the
+percentage; a volume set in the Home app is turned into the nearest step, on
+the scale the plugin learns from the box's own reports.
+
+## Your account
+
+The plugin is careful not to make your account look like an attack:
+
+- **The password is sent once**: when the plugin first starts. After that it
+  renews its token with the refresh token, every few minutes, and keeps the
+  refresh token across restarts in `toniebox2-auth.json` in Homebridge's
+  storage folder, readable by Homebridge only.
+- **A refused login is never tried again** on its own — a wrong password, say.
+  The log says so, and the plugin waits until Homebridge is restarted, with
+  the password corrected.
+- **Only when the refresh token is no longer taken** — after a long time
+  offline — does it sign in with the password again, once.
+- If the cloud refuses the live connection, the plugin stops trying too, until
+  a restart.
+
+Your email and password are only ever sent to `login.tonies.com`, as the
+tonies app sends them.
+
+## Troubleshooting
+
+**`login refused (401)`** in the log: the email or the password is wrong, or
+the account signs in with Apple or Google and has no password. Correct it in
+the settings and restart the child bridge.
+
+**`Box … is not in the account`**: the MAC in the settings is none of the
+account's boxes. The line says which there are; take the MAC from there.
+
+**`Subscribe error: Not authorized`**: the box's MAC is not one of your
+account's, or written otherwise than the cloud writes it. With the account
+set, the plugin takes it from the cloud; check that the box is in the same
+account, not in another household's.
+
+**The volume jumps a little**: the box has steps, not percentages — 5 % apart
+on a Toniebox 2 — so 23 % becomes the nearest step. Turn the box once loud at
+its ear, and the plugin learns its scale more exactly.
+
+**Everything shows *not responding***: the box is off or out of Wi-Fi, or the
+Homebridge machine cannot reach the tonies cloud. The log says `No connection
+to the tonies cloud` in the latter case.
+
+To see each message the box sends, turn on Homebridge's debug log: each kind
+of message is shown once in the normal log, every one in the debug log.
 
 ## Protocol notes
 
-The Toniebox 2 is controlled through the tonies cloud, not locally: MQTT 5 over
-a WebSocket at `wss://ici.tonie.cloud:443/`. An app signs in with the account's
-user ID (`uuid` from `GET /v2/me`) as user name and its access token as
-password; the account login is OpenID Connect at `login.tonies.com`. An app
-sees the boxes' topics below `external/`. The box itself is connected to the same broker. The box's MAC
-address follows the first segment of a topic: `toniebox/volume/state` for the
-box `6c1deb001122` is `toniebox/6c1deb001122/volume/state` —
-[TeddyCloud](https://github.com/toniebox-reverse-engineering/teddycloud)'s
-broker for the Toniebox 2 uses the same layout.
+What the plugin knows of the tonies cloud, for anyone building on it. Each
+topic carries the box's MAC after its first segment, below `external/` for an
+app: `external/toniebox/6C1DEB001122/volume/state`.
 
 | Topic | Direction | Payload |
 |---|---|---|
-| `toniebox/app-control/volume` | to the box | `{ "level": … }` |
+| `toniebox/app-control/volume` | to the box | `{ "level": 4 }` — a step |
 | `toniebox/app-control/playback` | to the box | `{ "action": "start" \| "pause" \| "next" \| "prev" \| "restart" }` |
-| `toniebox/app-control/sleep` | to the box | sleep timer, format not known yet |
-| `toniebox/volume/state` | from the box | `{"level":1,"hardwarePercentage":5}` — a step, and the step as a percentage |
+| `toniebox/app-control/sleep` | to the box | the sleep timer; not used yet |
+| `toniebox/volume/state` | from the box | `{"level":1,"hardwarePercentage":5}` |
 | `toniebox/playback/state` | from the box | `{"tonie":"…","paused":false,"ended":false,"chapter":2,"chapterDuration":390.0,…}` |
 | `toniebox/online-state` | from the box | `{"onlineState":"connected"}` |
 | `toniebox/metrics/battery` | from the box | `{"percent":41,"status":"discharging",…}` |
 | `toniebox/metrics/headphones` | from the box | `{"speaker":{"output":true},"connected":[]}` |
 | `toniebox/app-reply/bedtime-state` | from the box | `{"stl":{"state":"off","defaultDuration":1800}}` |
 
-The volume command takes a step (`level`), not a percentage; the plugin learns
-the scale from the box's reports (one step was 5 % on a Toniebox 2) and turns
-HomeKit's percentage into a step.
+| | |
+|---|---|
+| Sign-in | `POST https://login.tonies.com/auth/realms/tonies/protocol/openid-connect/token`, client `my-tonies` — `grant_type=password`, then `refresh_token` |
+| The account | `GET https://api.tonie.cloud/v2/me` — its `uuid` |
+| The boxes | `GET /v2/households`, then `GET /v2/households/{id}/tonieboxes` |
+| The live connection | `wss://ici.tonie.cloud:443/`, MQTT 5, user name the account's `uuid`, password the access token |
 
-The boxes are listed with `GET /v2/households` and
-`GET /v2/households/{id}/tonieboxes`; the plugin takes each MAC from there, as
-the cloud writes it.
+The topic layout matches [TeddyCloud](https://github.com/toniebox-reverse-engineering/teddycloud)'s
+broker for the Toniebox 2; the account sign-in is the one
+[tonie-api](https://github.com/Wilhelmsson177/tonie-api) uses.
 
 ## Development
 
-```sh
+```bash
 npm install
 npm test
 ```
 
-Node runs the TypeScript sources directly in the tests; `npm run build` writes
-`dist/` for Homebridge.
+Node runs the TypeScript sources directly in the tests; `npm run build`
+writes `dist/` for Homebridge.
 
-## License
+## Support
+
+Found a bug or have an idea? [Open an issue](https://github.com/rummeyer/homebridge-toniebox2/issues).
+Please do not ask tonies for help with this plugin — it is not theirs.
+
+If the plugin is useful to you, you can [buy me a coffee](https://buymeacoffee.com/rummeyer).
+
+## Licence
 
 MIT
