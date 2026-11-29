@@ -1,0 +1,61 @@
+import { EventEmitter } from 'node:events';
+
+import type { Command } from './topics.ts';
+
+/** What is known about a box. A field is undefined until the box reported it. */
+export interface BoxState {
+  online?: boolean;
+  playing?: boolean;
+  /** 0–100 */
+  volume?: number;
+  /** 0–100 */
+  battery?: number;
+  charging?: boolean;
+  headphones?: boolean;
+}
+
+export interface ClientEvents {
+  /** A box reported a change; only the changed fields are given. */
+  state: [boxId: string, change: BoxState];
+  connected: [];
+  disconnected: [reason: string];
+}
+
+/**
+ * The connection to the tonies cloud. The platform and the accessories only
+ * talk to this interface, so the transport can be replaced — and faked in
+ * tests.
+ */
+export interface TonieClient extends EventEmitter<ClientEvents> {
+  connect(): Promise<void>;
+  close(): Promise<void>;
+  send(boxId: string, command: Command): Promise<void>;
+}
+
+/**
+ * Stands in for the cloud connection until it is implemented: it never
+ * connects, and says so once instead of failing on every command.
+ */
+export class UnavailableClient extends EventEmitter<ClientEvents> implements TonieClient {
+  private warned = false;
+  private readonly warn: (message: string) => void;
+
+  constructor(warn: (message: string) => void) {
+    super();
+    this.warn = warn;
+  }
+
+  async connect(): Promise<void> {
+    this.warn('The connection to the tonies cloud is not implemented yet; the boxes stay offline.');
+  }
+
+  async close(): Promise<void> {}
+
+  async send(boxId: string, command: Command): Promise<void> {
+    if (!this.warned) {
+      this.warned = true;
+      this.warn(`Not sent to ${boxId}: ${command.topic} — no connection to the tonies cloud yet.`);
+    }
+    throw new Error('not connected');
+  }
+}

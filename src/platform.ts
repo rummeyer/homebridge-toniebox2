@@ -1,0 +1,68 @@
+import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig as HbConfig } from 'homebridge';
+
+import { BoxAccessory } from './accessory.ts';
+import type { TonieClient } from './client.ts';
+import { UnavailableClient } from './client.ts';
+import { parseConfig } from './config.ts';
+import type { PlatformConfig } from './config.ts';
+import { BoxController } from './controller.ts';
+import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
+
+export class Toniebox2Platform implements DynamicPlatformPlugin {
+  private readonly config: PlatformConfig;
+  private readonly cached = new Map<string, PlatformAccessory>();
+  private readonly boxes = new Map<string, BoxController>();
+  private readonly client: TonieClient;
+
+  constructor(
+    private readonly log: Logging,
+    raw: HbConfig,
+    private readonly api: API,
+  ) {
+    this.config = parseConfig(raw, (message) => log.warn(message));
+    this.client = new UnavailableClient((message) => log.warn(message));
+
+    this.client.on('state', (boxId, change) => this.boxes.get(boxId)?.apply(change));
+    this.client.on('connected', () => log.info('Connected to the tonies cloud.'));
+    this.client.on('disconnected', (reason) => {
+      log.warn(`Disconnected from the tonies cloud: ${reason}`);
+      for (const box of this.boxes.values()) {
+        box.apply({ online: false });
+      }
+    });
+
+    api.on('didFinishLaunching', () => this.start());
+    api.on('shutdown', () => void this.client.close());
+  }
+
+  /** Homebridge hands back accessories restored from its cache. */
+  configureAccessory(accessory: PlatformAccessory): void {
+    this.cached.set(accessory.UUID, accessory);
+  }
+
+  private start(): void {
+    const wanted = new Set<string>();
+    for (const box of this.config.boxes) {
+      const uuid = this.api.hap.uuid.generate(`${PLUGIN_NAME}:${box.id}`);
+      wanted.add(uuid);
+      let accessory = this.cached.get(uuid);
+      if (!accessory) {
+        accessory = new this.api.platformAccessory(box.name, uuid);
+        this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+        this.log.info(`Added ${box.name}.`);
+      }
+      let view: BoxAccessory | undefined;
+      const controller = new BoxController(box.id, this.client, (state) => view?.update(state));
+      view = new BoxAccessory(this.api, accessory, controller, this.config.skipButtons);
+      this.boxes.set(box.id, controller);
+    }
+
+    const stale = [...this.cached.values()].filter((a) => !wanted.has(a.UUID));
+    if (stale.length) {
+      this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
+      this.log.info(`Removed ${stale.map((a) => a.displayName).join(', ')}.`);
+    }
+
+    this.client.connect().catch((error) => this.log.error(`Could not connect: ${error}`));
+  }
+}

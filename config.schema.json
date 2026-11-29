@@ -1,0 +1,41 @@
+{
+  "pluginAlias": "Toniebox2",
+  "pluginType": "platform",
+  "singular": true,
+  "headerDisplay": "Toniebox 2 in HomeKit: volume, play and pause, chapters and battery. Unofficial — not made or supported by tonies.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Name",
+        "type": "string",
+        "default": "Toniebox 2"
+      },
+      "boxes": {
+        "title": "Tonieboxen",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "title": "Name in HomeKit",
+              "type": "string",
+              "default": "Toniebox",
+              "required": true
+            },
+            "id": {
+              "title": "Box ID",
+              "type": "string",
+              "required": true
+            }
+          }
+        }
+      },
+      "skipButtons": {
+        "title": "Switches for next and previous chapter",
+        "type": "boolean",
+        "default": true
+      }
+    }
+  }
+}
