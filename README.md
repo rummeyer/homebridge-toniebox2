@@ -58,18 +58,18 @@ box, nothing to open up.
 ## In the Home app
 
 Each box of your account is an accessory of its own, named as it is in the
-tonies app. Rename it, or any of its tiles, in the Home app as you like: the
+tonies app. Rename it, or any of its controls, in the Home app as you like: the
 plugin never names them again.
 
 | In HomeKit | |
 |---|---|
-| **Light *Lautstärke*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume |
-| **Light *Kapitel*** | Its brightness is how far the story is: chapter 8 of 14 is 57 %, the last one 100 %. Slide it to jump to the chapter nearest; on and off play and pause |
-| **Switch *Wiedergabe*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
-| **Switch *Schlaf-Timer*** | On while the sleep timer runs. On starts it for the length set in the tonies app — 30 minutes by default — off stops it |
-| **Occupancy sensor *Figur*** | Occupied while a figure stands on the box |
+| **Light *Volume*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume |
+| **Light *Chapter*** | Its brightness is how far the story is: chapter 8 of 14 is 57 %, the last one 100 %. Slide it to jump to the chapter nearest; on and off play and pause |
+| **Switch *Playback*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
+| **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set in the tonies app — 30 minutes by default — off stops it |
+| **Occupancy sensor *Figure*** | Occupied while a figure stands on the box |
 | **Occupancy sensor *Online*** | Occupied while the box is online, free while it is not |
-| **Switches *Nächstes / Voriges Kapitel*, *Von vorn*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
+| **Switches *Next / Previous Chapter*, *Start Over*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
 | **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
 
 The volume is a light because the Home app has no volume control it shows for
@@ -79,7 +79,7 @@ The box keeps its own limits: the **highest volume** set in the tonies app,
 and the bedtime one, hold whatever HomeKit asks for.
 
 While a box is offline — asleep, out of Wi-Fi, its battery empty — it stays
-usable in the Home app with the values it last reported, *Wiedergabe* off;
+usable in the Home app with the values it last reported, *Playback* off;
 only the sensor **Online** turns free. A volume set meanwhile is sent once the
 box is back, instead of the box's own taking its place. A sleeping box cannot be woken from afar,
 not by the tonies app either: press an ear. A short break of the connection
@@ -88,12 +88,12 @@ only after 30 seconds without a connection.
 
 ### Ideas for automations
 
-The **Figur** and **Online** sensors are there to start automations: the Home
+The **Figure** and **Online** sensors are there to start automations: the Home
 app can start one from a sensor, never from a light or a switch.
 
 - **A story starts**: a figure put on in the evening — the room's light
   dimmed, the blinds down.
-- **Bedtime**: at 19:30 the volume down to 20 % and the *Schlaf-Timer* on;
+- **Bedtime**: at 19:30 the volume down to 20 % and the *Sleep Timer* on;
   the box switches itself off when it runs out.
 - **The box went away**: *Online* turns free — a notification that it fell out of
   the Wi-Fi or its battery ran empty.
@@ -102,7 +102,7 @@ app can start one from a sensor, never from a light or a switch.
 - **Leaving home**: when the last person leaves, pause it.
 - **Battery low**: the battery's *low* as a notification, so the box is on
   its charger before the next evening.
-- **Lights with the story**: while *Wiedergabe* is on in the evening, the
+- **Lights with the story**: while *Playback* is on in the evening, the
   child's night light on, dimmed; off again a while after it stops.
 
 ## Requirements
@@ -140,8 +140,8 @@ code from the Homebridge UI. The plugin finds the boxes in your account and
 says so in the log:
 
 ```
-[Toniebox 2] Box in the account: "Kinderzimmer", MAC 6C1DEB001122
-[Toniebox 2] Added Kinderzimmer.
+[Toniebox 2] Box in the account: "Kids Room", MAC 6C1DEB001122
+[Toniebox 2] Added Kids Room.
 ```
 
 Each one appears as an accessory. A box added to the account later appears
@@ -161,15 +161,15 @@ at the next restart; one no longer in it is removed.
 |---|---|---|
 | `username` | none | Your tonies account's email |
 | `password` | none | Its password |
-| `chapterLight` | `true` | The light *Kapitel* |
-| `skipButtons` | `true` | The switches *Nächstes Kapitel* and *Voriges Kapitel* |
-| `restartButton` | `true` | The switch *Von vorn* |
-| `sleepTimer` | `true` | The switch *Schlaf-Timer* |
+| `chapterLight` | `true` | The light *Chapter* |
+| `skipButtons` | `true` | The switches *Next Chapter* and *Previous Chapter* |
+| `restartButton` | `true` | The switch *Start Over* |
+| `sleepTimer` | `true` | The switch *Sleep Timer* |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 
-*Lautstärke*, *Wiedergabe*, *Figur* and the battery are always there; the
-other tiles each box has unless switched off — under *Tiles* in the settings.
-A tile switched off disappears at the next restart, and its automations with it.
+*Volume*, *Playback*, *Figure* and the battery are always there; the
+other controls each box has unless switched off — under *HomeKit controls* in the settings.
+A control switched off disappears at the next restart, and its automations with it.
 
 Without an account there are no boxes, and the log says so.
 

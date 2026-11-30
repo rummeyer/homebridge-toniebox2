@@ -1,7 +1,7 @@
 import type { API, CharacteristicValue, PlatformAccessory, Service, WithUUID } from 'homebridge';
 
 import type { BoxState } from './client.ts';
-import type { Tiles } from './config.ts';
+import type { Controls } from './config.ts';
 import type { BoxController } from './controller.ts';
 import { chapterPercent } from './controller.ts';
 
@@ -34,7 +34,7 @@ export class BoxAccessory {
     private readonly api: API,
     readonly accessory: PlatformAccessory,
     private readonly box: BoxController,
-    tiles: Tiles,
+    controls: Controls,
   ) {
     const { Service, Characteristic } = api.hap;
 
@@ -44,7 +44,7 @@ export class BoxAccessory {
       .setCharacteristic(Characteristic.Model, 'Toniebox 2')
       .setCharacteristic(Characteristic.SerialNumber, box.id);
 
-    this.volume = this.service(Service.Lightbulb, 'Lautstärke', 'volume');
+    this.volume = this.service(Service.Lightbulb, 'Volume', 'volume');
     this.volume
       .getCharacteristic(Characteristic.On)
       .onGet(() => this.read((s) => (s.volume ?? 0) > 0))
@@ -56,7 +56,7 @@ export class BoxAccessory {
 
     // How far the story is: brightness the chapter's share, 100 % the last;
     // set, it jumps to the chapter. On and off play and pause.
-    this.chapter = this.optional(tiles.chapterLight, Service.Lightbulb, 'Kapitel', 'chapter');
+    this.chapter = this.optional(controls.chapterLight, Service.Lightbulb, 'Chapter', 'chapter');
     this.chapter
       ?.getCharacteristic(Characteristic.On)
       .onGet(() => this.read((s) => s.playing ?? false))
@@ -66,21 +66,21 @@ export class BoxAccessory {
       .onGet(() => this.read((s) => chapterPercent(s.chapter, s.chapters)))
       .onSet((value) => box.setChapterPercent(Number(value)));
 
-    this.playing = this.service(Service.Switch, 'Wiedergabe', 'playing');
+    this.playing = this.service(Service.Switch, 'Playback', 'playing');
     this.playing
       .getCharacteristic(Characteristic.On)
       .onGet(() => this.read((s) => s.playing ?? false))
       .onSet((value) => box.setPlaying(Boolean(value)));
 
     // The sleep timer, for the length set in the tonies app.
-    this.sleepTimer = this.optional(tiles.sleepTimer, Service.Switch, 'Schlaf-Timer', 'sleep-timer');
+    this.sleepTimer = this.optional(controls.sleepTimer, Service.Switch, 'Sleep Timer', 'sleep-timer');
     this.sleepTimer
       ?.getCharacteristic(Characteristic.On)
       .onGet(() => this.read((s) => s.sleepTimer ?? false))
       .onSet((value) => box.setSleepTimer(Boolean(value)));
 
     // A figure on the box: a trigger for automations.
-    this.figure = this.service(Service.OccupancySensor, 'Figur', 'figure');
+    this.figure = this.service(Service.OccupancySensor, 'Figure', 'figure');
     this.figure
       .getCharacteristic(Characteristic.OccupancyDetected)
       .onGet(() =>
@@ -96,14 +96,14 @@ export class BoxAccessory {
     if (contact) {
       accessory.removeService(contact);
     }
-    this.online = this.optional(tiles.onlineSensor, Service.OccupancySensor, 'Online', 'online');
+    this.online = this.optional(controls.onlineSensor, Service.OccupancySensor, 'Online', 'online');
     this.online
       ?.getCharacteristic(Characteristic.OccupancyDetected)
       .onGet(() => onlineState(box.state, Characteristic.OccupancyDetected));
 
-    this.button(tiles.skipButtons, 'Nächstes Kapitel', 'next', () => box.next());
-    this.button(tiles.skipButtons, 'Voriges Kapitel', 'previous', () => box.previous());
-    this.button(tiles.restartButton, 'Von vorn', 'restart', () => box.restart());
+    this.button(controls.skipButtons, 'Next Chapter', 'next', () => box.next());
+    this.button(controls.skipButtons, 'Previous Chapter', 'previous', () => box.previous());
+    this.button(controls.restartButton, 'Start Over', 'restart', () => box.restart());
 
     this.battery = accessory.getService(Service.Battery) ?? accessory.addService(Service.Battery);
     this.battery
@@ -173,6 +173,15 @@ export class BoxAccessory {
   private service(type: WithUUID<typeof Service>, name: string, subtype: string): Service {
     const existing = this.accessory.getServiceById(type, subtype);
     if (existing) {
+      // Early versions named the controls in German: those names, if still
+      // as given, become the English ones; a name chosen in the Home app stays.
+      const { Characteristic } = this.api.hap;
+      const german = GERMAN_NAMES[subtype];
+      for (const characteristic of [Characteristic.Name, Characteristic.ConfiguredName]) {
+        if (german && existing.testCharacteristic(characteristic) && existing.getCharacteristic(characteristic).value === german) {
+          existing.setCharacteristic(characteristic, name);
+        }
+      }
       return existing;
     }
     const service = this.accessory.addService(type, name, subtype);
@@ -182,7 +191,7 @@ export class BoxAccessory {
     return service;
   }
 
-  /** A tile the settings can leave out: added if wanted, else removed if there. */
+  /** A control the settings can leave out: added if wanted, else removed if there. */
   private optional(wanted: boolean, type: WithUUID<typeof Service>, name: string, subtype: string): Service | undefined {
     if (wanted) {
       return this.service(type, name, subtype);
@@ -213,6 +222,18 @@ export class BoxAccessory {
       });
   }
 }
+
+/** The names early versions gave, by subtype. */
+const GERMAN_NAMES: Record<string, string> = {
+  volume: 'Lautst\u00e4rke',
+  chapter: 'Kapitel',
+  playing: 'Wiedergabe',
+  'sleep-timer': 'Schlaf-Timer',
+  figure: 'Figur',
+  next: 'N\u00e4chstes Kapitel',
+  previous: 'Voriges Kapitel',
+  restart: 'Von vorn',
+};
 
 /** Online is occupied; free while the box is offline. */
 function onlineState(state: BoxState, occupancy: { OCCUPANCY_DETECTED: number; OCCUPANCY_NOT_DETECTED: number }): number {

@@ -5,7 +5,7 @@ import { parseConfig } from '../src/config.ts';
 
 const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, onlineSensor: true };
 
-test('account and every tile by default; boxes from an older config are ignored', () => {
+test('account and every control by default; boxes from an older config are ignored', () => {
   assert.deepEqual(parseConfig({ username: ' a@example.com ', password: 'p', boxes: [{ id: 'x' }] }), {
     username: 'a@example.com',
     password: 'p',
@@ -13,7 +13,7 @@ test('account and every tile by default; boxes from an older config are ignored'
   });
 });
 
-test('tiles switched off stay off, only by false', () => {
+test('controls switched off stay off, only by false', () => {
   assert.deepEqual(parseConfig({ skipButtons: false, onlineSensor: false, sleepTimer: 'no' }), {
     username: '',
     password: '',

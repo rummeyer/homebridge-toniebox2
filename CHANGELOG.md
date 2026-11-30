@@ -8,9 +8,9 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **Tiles to choose**: *Kapitel*, the skip switches, *Von vorn*,
-  *Schlaf-Timer* and *Online* can each be switched off in the settings;
-  *Lautstärke*, *Wiedergabe*, *Figur* and the battery are always there.
+- **Controls to choose**: *Chapter*, the skip switches, *Start Over*,
+  *Sleep Timer* and *Online* can each be switched off in the settings;
+  *Volume*, *Playback*, *Figure* and the battery are always there.
 - The HomeKit side for the Toniebox 2: volume as a light, play and pause,
   next and previous chapter, battery. A box offline stays responsive with its
   last values, playback off; the sensor *Online* says it. A volume set
@@ -32,13 +32,13 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - The box's state messages read as the box sends them: volume, playback,
   online, battery and charging, headphones; each kind logged once.
 - Volume set in the box's own steps, the scale learned from its reports.
-- A light *Kapitel*: its brightness how far the story is, 100 % the last
+- A light *Chapter*: its brightness how far the story is, 100 % the last
   chapter; slid, it jumps to the chapter. The number of chapters comes from
   tonies-json, the open catalogue of all tonies, fetched once a week, and for
   a Creative-Tonie from the account's list of Creative-Tonies.
-- A switch *Von vorn*, starting the story over.
-- A switch *Schlaf-Timer*: on starts the box's sleep timer for the length set
+- A switch *Start Over*, starting the story over.
+- A switch *Sleep Timer*: on starts the box's sleep timer for the length set
   in the tonies app, off stops it.
-- An occupancy sensor *Figur*, occupied while a figure stands on the box, and
+- An occupancy sensor *Figure*, occupied while a figure stands on the box, and
   one *Online*, free while the box is not — both to start
   automations, which a light or a switch cannot.

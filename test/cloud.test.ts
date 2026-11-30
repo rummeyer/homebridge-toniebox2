@@ -38,7 +38,7 @@ const api = (async (url: string) => {
       ]),
     );
   if (url.endsWith('/households/h1/tonieboxes'))
-    return new Response(JSON.stringify([{ id: 'x', name: 'Kinderzimmer', macAddress: '6c:1d:eb:00:11:22' }]));
+    return new Response(JSON.stringify([{ id: 'x', name: 'Kids Room', macAddress: '6c:1d:eb:00:11:22' }]));
   return new Response('', { status: 404 });
 }) as unknown as typeof fetch;
 
@@ -178,7 +178,7 @@ test("the account's boxes are announced and subscribed, without any configured",
   const announced: unknown[] = [];
   cloud.on('boxes', (boxes) => announced.push(boxes));
   await cloud.connect();
-  assert.deepEqual(announced, [[{ name: 'Kinderzimmer', mac: '6c:1d:eb:00:11:22' }]]);
+  assert.deepEqual(announced, [[{ name: 'Kids Room', mac: '6c:1d:eb:00:11:22' }]]);
   made[0].client.connected = true;
   made[0].client.emit('connect');
   assert.deepEqual(made[0].client.subscribed, ['external/toniebox/6c:1d:eb:00:11:22/#']);

@@ -20,22 +20,22 @@
         "required": true
       },
       "chapterLight": {
-        "title": "Light \"Kapitel\" — how far the story is; slide it to jump to a chapter",
+        "title": "Light \"Chapter\" — how far the story is; slide it to jump to a chapter",
         "type": "boolean",
         "default": true
       },
       "skipButtons": {
-        "title": "Switches \"Nächstes Kapitel\" and \"Voriges Kapitel\"",
+        "title": "Switches \"Next Chapter\" and \"Previous Chapter\"",
         "type": "boolean",
         "default": true
       },
       "restartButton": {
-        "title": "Switch \"Von vorn\" — start the story over",
+        "title": "Switch \"Start Over\"",
         "type": "boolean",
         "default": true
       },
       "sleepTimer": {
-        "title": "Switch \"Schlaf-Timer\"",
+        "title": "Switch \"Sleep Timer\"",
         "type": "boolean",
         "default": true
       },
@@ -54,7 +54,7 @@
     },
     {
       "type": "fieldset",
-      "title": "Tiles",
+      "title": "HomeKit controls",
       "description": "Volume, play and pause, the figure sensor and the battery are always there. Choose which of these each box has as well.",
       "expandable": true,
       "items": [
