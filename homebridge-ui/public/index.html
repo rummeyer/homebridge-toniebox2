@@ -290,8 +290,9 @@
       ]),
     );
 
+    // Only before the plugin has found the boxes: why no values from the app show.
     document.getElementById('tb-boxes').textContent = boxes.length
-      ? `Boxes: ${boxes.map((box) => box.name).join(', ')} — as found when the plugin last started.`
+      ? ''
       : 'The values in the app show here once the plugin has started with your account.';
 
     // What is exposed to HomeKit.
