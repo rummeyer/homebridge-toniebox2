@@ -6,6 +6,11 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The occupancy sensor *Figure* is called **Tonie**; one still under the old
+  name is renamed, one renamed in the Home app keeps its name.
+
 ### Added
 
 - **The wake-up alarm**, as the tonies app's: a switch *Alarm* sets it for the

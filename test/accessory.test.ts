@@ -82,3 +82,15 @@ test('a chapter light slid to between chapters shows the chapter it is', async (
   assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 1, ms: 0 });
   assert.equal(brightness.value, 50);
 });
+
+test('the sensor once named Figure is Tonie, a name of your own kept', () => {
+  const { accessory } = setup();
+  const sensor = accessory.getServiceById(Service.OccupancySensor as never, 'figure')!;
+  assert.equal(sensor.getCharacteristic(Characteristic.ConfiguredName as never).value, 'Tonie');
+  sensor.setCharacteristic(Characteristic.ConfiguredName as never, 'Figure');
+  new BoxAccessory(api, accessory, new BoxController('x', new FakeClient()), ALL);
+  assert.equal(sensor.getCharacteristic(Characteristic.ConfiguredName as never).value, 'Tonie');
+  sensor.setCharacteristic(Characteristic.ConfiguredName as never, 'Story');
+  new BoxAccessory(api, accessory, new BoxController('x', new FakeClient()), ALL);
+  assert.equal(sensor.getCharacteristic(Characteristic.ConfiguredName as never).value, 'Story');
+});

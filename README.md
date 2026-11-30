@@ -78,7 +78,7 @@ plugin never names them again.
 | **Switch *Playback*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
 | **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set under [Box settings](#box-settings) — else the length set in the tonies app — off stops it |
 | **Switch *Alarm*** | On while the wake-up alarm is set. On sets it for the next alarm time under [Box settings](#box-settings) — tonight's 7:00 tomorrow morning — off clears it. Only with an alarm time |
-| **Occupancy sensor *Figure*** | Occupied while a figure stands on the box |
+| **Occupancy sensor *Tonie*** | Occupied while a tonie stands on the box |
 | **Occupancy sensor *Online*** | Occupied while the box is online, free while it is not |
 | **Switches *Next / Previous Chapter*, *Start Over*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
 | **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
@@ -100,7 +100,7 @@ counts as offline only after 30 seconds without a connection.
 
 ### Ideas for automations
 
-The **Figure** and **Online** sensors are there to start automations: the Home
+The **Tonie** and **Online** sensors are there to start automations: the Home
 app can start one from a sensor, never from a light or a switch.
 
 - **A story starts**: a figure put on in the evening — the room's light
@@ -175,7 +175,7 @@ at the next restart; one no longer in it is removed.
 The plugin has a settings page of its own in the Homebridge UI, in two tabs.
 
 **Settings** — your tonies account, and what each box shows in HomeKit:
-*Volume*, *Playback*, *Figure* and the battery always; the rest each with an
+*Volume*, *Playback*, *Tonie* and the battery always; the rest each with an
 *Expose …* box. A control turned off disappears at the next restart, and its
 automations with it.
 

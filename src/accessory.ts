@@ -90,7 +90,7 @@ export class BoxAccessory {
     }
 
     // A figure on the box: a trigger for automations.
-    const figure = this.service(Service.OccupancySensor, 'Figure', 'figure');
+    const figure = this.service(Service.OccupancySensor, 'Tonie', 'figure', 'Figure');
     this.bind(figure, OccupancyDetected, (s) => occupied(s.figure), OccupancyDetected.OCCUPANCY_NOT_DETECTED);
 
     // Whether the box is online: occupied while it is, free while it sleeps —
@@ -165,11 +165,18 @@ export class BoxAccessory {
 
   /**
    * A service, named only when it is first added: a name given in the Home
-   * app is kept across restarts.
+   * app is kept across restarts. One still under the name `formerly`, as an
+   * earlier version named it, gets the new name.
    */
-  private service(type: WithUUID<typeof Service>, name: string, subtype: string): Service {
+  private service(type: WithUUID<typeof Service>, name: string, subtype: string, formerly?: string): Service {
     const existing = this.accessory.getServiceById(type, subtype);
     if (existing) {
+      const { Characteristic } = this.api.hap;
+      for (const characteristic of [Characteristic.Name, Characteristic.ConfiguredName]) {
+        if (formerly && existing.testCharacteristic(characteristic) && existing.getCharacteristic(characteristic).value === formerly) {
+          existing.setCharacteristic(characteristic, name);
+        }
+      }
       return existing;
     }
     const { Characteristic } = this.api.hap;
