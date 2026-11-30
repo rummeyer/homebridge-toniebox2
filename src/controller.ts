@@ -63,17 +63,24 @@ export class VolumeScale {
   }
 }
 
-/** How far the chapter is through the content, 100 % the last. */
-export function chapterPercent(chapter: number | undefined, chapters: number | undefined): number {
+/**
+ * How far the story is, by the chapter playing: 0 % the first, each chapter where it starts,
+ * 100 % only once it has played to its end — so an automation at 100 % does not cut off the
+ * last chapter.
+ */
+export function chapterPercent(chapter: number | undefined, chapters: number | undefined, ended = false): number {
+  if (ended) {
+    return 100;
+  }
   if (!chapter || !chapters) {
     return 0;
   }
-  return clampPercent((Math.min(chapter, chapters) * 100) / chapters);
+  return clampPercent(((Math.min(chapter, chapters) - 1) * 100) / chapters);
 }
 
-/** The chapter a percentage points to: the nearest, as chapterPercent shows it. */
+/** The chapter a percentage points to: the one whose start is nearest, as chapterPercent shows it. */
 export function chapterAt(percent: number, chapters: number): number {
-  return Math.min(chapters, Math.max(1, Math.round((clampPercent(percent) * chapters) / 100)));
+  return Math.min(chapters, Math.max(1, Math.round((clampPercent(percent) * chapters) / 100) + 1));
 }
 
 /**

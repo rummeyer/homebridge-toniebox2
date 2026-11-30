@@ -17,6 +17,8 @@ export interface BoxState {
   chapter?: number;
   /** How many chapters the content has, if known. */
   chapters?: number;
+  /** The tonie has played to its end. */
+  ended?: boolean;
   /** The content's audio ID, as the box reports it (contentVersion). */
   contentId?: number;
   /** The tonie on the box, as the box reports it. */

@@ -38,20 +38,23 @@ test('the formats the box sends', () => {
       'toniebox/playback/state',
       '{"tonie":"8CC0","paused":false,"blocked":false,"ended":false,"contentVersion":1673445177,"chapter":2}',
     ),
-    { playing: true, figure: true, chapter: 3, contentId: 1673445177, tonie: '8CC0' },
+    { playing: true, ended: false, figure: true, chapter: 3, contentId: 1673445177, tonie: '8CC0' },
   );
   assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":true,"ended":false}'), {
     playing: false,
+    ended: false,
     figure: true,
     tonie: '8CC0',
   });
   assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8cc0","paused":false,"ended":true}'), {
     playing: false,
+    ended: true,
     figure: true,
     tonie: '8CC0',
   });
   assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":null,"paused":false,"ended":false}'), {
     playing: false,
+    ended: false,
     figure: false,
   });
   assert.deepEqual(parseState('toniebox/online-state', '{"onlineState":"connected"}'), { online: true });

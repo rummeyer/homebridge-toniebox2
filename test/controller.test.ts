@@ -119,17 +119,21 @@ test('the scale follows what the box reports', () => {
   assert.equal(box.scale.levelFor(58), 8);
 });
 
-test('the chapter as a share of the story, 100 % the last', () => {
-  assert.equal(chapterPercent(8, 14), 57);
-  assert.equal(chapterPercent(14, 14), 100);
-  assert.equal(chapterPercent(1, 14), 7);
+test('the chapter as how far the story is: 0 % the first, 100 % played to the end', () => {
+  assert.equal(chapterPercent(1, 14), 0);
+  assert.equal(chapterPercent(8, 14), 50);
+  assert.equal(chapterPercent(14, 14), 93, 'the last chapter still playing');
+  assert.equal(chapterPercent(14, 14, true), 100, 'ended');
+  assert.equal(chapterPercent(undefined, undefined, true), 100);
+  assert.equal(chapterPercent(1, 1), 0);
   assert.equal(chapterPercent(3, undefined), 0, 'count not known');
   assert.equal(chapterPercent(undefined, 14), 0);
 });
 
 test('a percentage points to the nearest chapter, as it is shown', () => {
   assert.equal(chapterAt(100, 14), 14);
-  assert.equal(chapterAt(57, 14), 8);
+  assert.equal(chapterAt(50, 14), 8);
+  assert.equal(chapterAt(93, 14), 14);
   assert.equal(chapterAt(1, 14), 1);
   assert.equal(chapterAt(0, 14), 1);
   for (let c = 1; c <= 14; c++) {
@@ -142,7 +146,7 @@ test('setting the chapter light jumps there; the same chapter sends nothing', as
   const box = new BoxController('b1', client);
   await assert.rejects(box.setChapterPercent(50), /not known/);
   box.apply({ chapter: 8, chapters: 14 });
-  await box.setChapterPercent(57);
+  await box.setChapterPercent(52);
   await box.setChapterPercent(100);
   await box.restart();
   assert.deepEqual(

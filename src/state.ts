@@ -84,6 +84,7 @@ export function parseState(topic: string, payload: string): BoxState | undefined
         const contentId = num(data, 'contentVersion');
         return {
           playing,
+          ended,
           ...('tonie' in data ? { figure } : {}),
           // The box counts chapters from 0, the app and HomeKit from 1.
           ...(chapter === undefined ? {} : { chapter: Math.round(chapter) + 1 }),

@@ -38,7 +38,7 @@ test("the box's state reaches HomeKit", () => {
   assert.equal(get(accessory, 'volume', Service.Lightbulb, Characteristic.Brightness), 40);
   assert.equal(get(accessory, 'volume', Service.Lightbulb, Characteristic.On), true);
   assert.equal(get(accessory, 'playing', Service.Switch, Characteristic.On), true);
-  assert.equal(get(accessory, 'chapter', Service.Lightbulb, Characteristic.Brightness), 50);
+  assert.equal(get(accessory, 'chapter', Service.Lightbulb, Characteristic.Brightness), 43);
   assert.equal(get(accessory, 'figure', Service.OccupancySensor, Characteristic.OccupancyDetected), 1);
   const battery = accessory.getService(Service.Battery as never)!;
   assert.equal(battery.getCharacteristic(Characteristic.BatteryLevel as never).value, 8);
@@ -46,6 +46,10 @@ test("the box's state reaches HomeKit", () => {
   assert.equal(get(accessory, 'battery-low', Service.OccupancySensor, Characteristic.OccupancyDetected), 1);
   box.apply({ charging: true });
   assert.equal(get(accessory, 'battery-low', Service.OccupancySensor, Characteristic.OccupancyDetected), 0, 'not low while charging');
+  box.apply({ chapter: 14 });
+  assert.equal(get(accessory, 'chapter', Service.Lightbulb, Characteristic.Brightness), 93, 'the last chapter playing');
+  box.apply({ ended: true, playing: false });
+  assert.equal(get(accessory, 'chapter', Service.Lightbulb, Characteristic.Brightness), 100, 'played to the end');
   box.apply({ online: false });
   assert.equal(get(accessory, 'online', Service.OccupancySensor, Characteristic.OccupancyDetected), 0);
   assert.equal(get(accessory, 'playing', Service.Switch, Characteristic.On), false, 'an offline box plays nothing');
@@ -76,14 +80,14 @@ test('a chapter light slid to between chapters shows the chapter it is', async (
   const { accessory, box, client } = setup();
   box.apply({ chapter: 1, chapters: 4 });
   const brightness = accessory.getServiceById(Service.Lightbulb as never, 'chapter')!.getCharacteristic(Characteristic.Brightness as never);
-  await brightness.handleSetRequest(35);
+  await brightness.handleSetRequest(10);
   assert.deepEqual(client.sent, [], 'still chapter 1');
   t.mock.timers.tick(SNAP_BACK_MS);
-  assert.equal(brightness.value, 25);
+  assert.equal(brightness.value, 0, 'the first chapter is 0 %');
   await brightness.handleSetRequest(60);
   t.mock.timers.tick(SNAP_BACK_MS);
-  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 1, ms: 0 });
-  assert.equal(brightness.value, 50);
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 2, ms: 0 });
+  assert.equal(brightness.value, 50, 'chapter 3 of 4');
 });
 
 test('the sensor once named Figure is Tonie, a name of your own kept', () => {

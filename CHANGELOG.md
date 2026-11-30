@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **The chapter light starts at 0 %**: each chapter is shown where it
+  starts — the first 0 %, chapter 8 of 14 50 %, the last 93 % — and 100 %
+  only once the tonie has played to its end. An automation at 100 % no
+  longer cuts off the last chapter. Sliding jumps to the chapter whose start
+  is nearest.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

@@ -109,10 +109,10 @@ test("a content's chapters from the catalogue, a Creative-Tonie's from the accou
     api.registered[0].getServiceById(hap.Service.Lightbulb as never, 'chapter')!.getCharacteristic(hap.Characteristic.Brightness as never).value;
   client.emit('state', '6C1DEB001122', { contentId: 1673445177, chapter: 7, tonie: '8CC0' });
   await settle();
-  assert.equal(chapter(), 50, 'chapter 7 of 14');
+  assert.equal(chapter(), 43, 'chapter 7 of 14');
   client.emit('state', '6C1DEB001122', { contentId: 1768311369, chapter: 1, tonie: '1A2B3C4D500304E0' });
   await settle();
-  assert.equal(chapter(), 25, 'chapter 1 of 4');
+  assert.equal(chapter(), 0, 'chapter 1 of 4');
 });
 
 test('the boxes count as offline only after a while without the cloud', async (t) => {

@@ -33,8 +33,8 @@ interface Binding {
  * - a light whose brightness is the volume (the Home app has no usable volume
  *   control for speakers), off meaning silent;
  * - a switch for play and pause;
- * - a light for the chapter: its brightness how far the story is, 100 % the
- *   last chapter; set, it jumps there;
+ * - a light for the chapter: its brightness how far the story is, 0 % the
+ *   first chapter, 100 % played to the end; set, it jumps there;
  * - switches for next and previous chapter and for starting over, which turn
  *   back off on their own; switches for the sleep timer and the wake-up alarm;
  * - sensors for the tonie on the box, for being online and for a low battery;
@@ -82,12 +82,12 @@ export class BoxAccessory {
     const playing = this.service(Service.Switch, 'Playback', 'playing');
     this.bind(playing, Characteristic.On, (s) => s.playing, false, (v) => box.setPlaying(Boolean(v)));
 
-    // How far the story is: brightness the chapter's share, 100 % the last;
+    // How far the story is: 0 % the first chapter, 100 % played to the end;
     // set, it jumps to the chapter. On and off play and pause.
     const chapter = this.optional(controls.chapterLight, Service.Lightbulb, 'Chapter', 'chapter');
     if (chapter) {
       this.bind(chapter, Characteristic.On, (s) => s.playing, false, (v) => box.setPlaying(Boolean(v)));
-      this.bind(chapter, Characteristic.Brightness, (s) => chapterPercent(s.chapter, s.chapters), 0, (v) =>
+      this.bind(chapter, Characteristic.Brightness, (s) => chapterPercent(s.chapter, s.chapters, s.ended), 0, (v) =>
         box.setChapterPercent(Number(v)),
       );
     }
