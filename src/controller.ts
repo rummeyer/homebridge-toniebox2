@@ -45,6 +45,8 @@ export class BoxController {
   maxLevel = DEFAULT_MAX_LEVEL;
   /** The step the scale was learned from: a higher one is more exact. */
   private learnedFrom = 0;
+  /** How long the sleep timer runs, as set; else the box's own default. */
+  sleepTimerSeconds: number | undefined;
   /** A volume set while the box was offline, sent once it is back. */
   private pendingLevel: number | undefined;
 
@@ -129,7 +131,7 @@ export class BoxController {
 
   /** Starts the sleep timer for the length set in the tonies app, or stops it. */
   async setSleepTimer(on: boolean): Promise<void> {
-    await this.client.send(this.id, sleepTimerCommand(on ? (this.state.sleepTimerDefault ?? DEFAULT_SLEEP_TIMER_S) : undefined));
+    await this.client.send(this.id, sleepTimerCommand(on ? (this.sleepTimerSeconds ?? this.state.sleepTimerDefault ?? DEFAULT_SLEEP_TIMER_S) : undefined));
     this.apply({ sleepTimer: on });
   }
 

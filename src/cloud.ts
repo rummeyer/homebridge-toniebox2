@@ -5,6 +5,8 @@ import mqtt from 'mqtt';
 import type { IClientOptions, MqttClient } from 'mqtt';
 
 import { LoginRefused } from './auth.ts';
+import type { BoxSettings } from './config.ts';
+import { currentSettings, settingsPatch } from './config.ts';
 import type { BoxState, ClientEvents, CloudBox, TonieClient } from './client.ts';
 import { parseState } from './state.ts';
 import type { Command } from './topics.ts';
@@ -45,6 +47,8 @@ export interface CloudOptions {
   expires?: () => number;
   /** Boxes known from before — HomeKit's cache — until the account lists its own; read at connecting. */
   boxIds?: string[] | (() => string[]);
+  /** Settings every box is given at the start; those it has already are left alone. */
+  settings?: BoxSettings;
   log: { info(m: string): void; warn(m: string): void; error(m: string): void; debug(m: string): void };
   /** For tests. */
   connect?: (url: string, options: IClientOptions) => MqttClient;
@@ -199,6 +203,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
         for (const raw of Array.isArray(boxes) ? boxes : []) {
           const box = cloudBox(raw as Record<string, unknown>);
           if (box) {
+            box.settings = await this.applySettings(household.id, raw as Record<string, unknown>, box.name, token);
             found.push(box);
           } else {
             this.options.log.warn(`A box without a MAC in the list; its fields: ${Object.keys(raw ?? {}).join(', ')}`);
@@ -217,6 +222,45 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     } catch (error) {
       this.options.log.warn(`Could not list the boxes: ${error instanceof Error ? error.message : error}`);
     }
+  }
+
+  /** Gives a box the settings wanted where it has others; a refusal is only logged. */
+  private async applySettings(household: string, record: Record<string, unknown>, name: string, token: string): Promise<BoxSettings> {
+    const current = currentSettings(record);
+    const patch = settingsPatch(record, this.options.settings ?? {});
+    const keys = Object.keys(patch) as (keyof BoxSettings)[];
+    if (!keys.length || typeof record.id !== 'string') {
+      return current;
+    }
+    const changes = keys.map((k) => `${k} ${String(record[k])} → ${patch[k]}`).join(', ');
+    try {
+      await this.sendJson('PATCH', `households/${encodeURIComponent(household)}/tonieboxes/${encodeURIComponent(record.id)}`, patch, token);
+      this.options.log.info(`Settings for ${name}: ${changes}.`);
+      return { ...current, ...patch };
+    } catch (error) {
+      this.options.log.warn(`Could not change the settings for ${name} (${changes}): ${error instanceof Error ? error.message : error}`);
+      return current;
+    }
+  }
+
+  private async sendJson(method: string, path: string, body: unknown, token: string): Promise<void> {
+    let last = '';
+    for (const base of API_URLS) {
+      const response = await (this.options.fetch ?? fetch)(`${base}/${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (response.ok) {
+        return;
+      }
+      const text = (await response.text().catch(() => '')).slice(0, 200);
+      last = `${response.status}${text ? ` ${text}` : ''}`;
+      if (response.status !== 404) {
+        break;
+      }
+    }
+    throw new Error(`${path} answered ${last}`);
   }
 
   private async fetchUserId(token: string): Promise<string> {
@@ -364,3 +408,4 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     }
   }
 }
+

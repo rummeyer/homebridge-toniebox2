@@ -1,0 +1,241 @@
+<!--
+  Settings page shown inside the Homebridge UI, in two tabs: the account and
+  what the plugin exposes to HomeKit, and the box settings.
+
+  Runs in an iframe the host provides; `homebridge.*` is injected by it. The
+  host supplies Bootstrap and the active theme, so styling stays minimal.
+  Changes go to Homebridge as they are made (updatePluginConfig); the host's
+  Save writes them. Homebridge's generated form is kept hidden.
+-->
+<style>
+  .tb-hidden { display: none; }
+  .tb-hint   { font-size: .8rem; opacity: .7; }
+  .tb-tabs   { margin-bottom: 1rem; }
+  .tb-tabs .nav-link { cursor: pointer; }
+  .tb-row    { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(8rem, 14rem) 3.5rem;
+               gap: .25rem .75rem; align-items: center; padding: .55rem 0; }
+  .tb-row + .tb-row { border-top: 1px solid rgba(128,128,128,.15); }
+  .tb-row .form-check { margin: 0; }
+  .tb-row .tb-value { text-align: right; font-variant-numeric: tabular-nums; }
+  .tb-row .tb-app { grid-column: 1 / -1; padding-left: 1.6rem; }
+  .tb-row input[type=range]:disabled { opacity: .35; }
+  .tb-group { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+              opacity: .75; margin: 1.25rem 0 .25rem; }
+  .tb-group:first-child { margin-top: 0; }
+  @media (max-width: 575px) {
+    .tb-row { grid-template-columns: 1fr 3.5rem; }
+    .tb-row input[type=range] { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>
+
+<ul class="nav nav-tabs tb-tabs" role="tablist">
+  <li class="nav-item"><button type="button" class="nav-link active" data-tab="account" role="tab">General</button></li>
+  <li class="nav-item"><button type="button" class="nav-link" data-tab="box" role="tab">Box settings</button></li>
+</ul>
+
+<div class="card mb-3" data-pane="account">
+  <div class="card-body">
+    <div class="mb-3">
+      <label class="form-label" for="tb-username">tonies account (email)</label>
+      <input class="form-control" id="tb-username" type="email" autocomplete="username">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="tb-password">Password</label>
+      <input class="form-control" id="tb-password" type="password" autocomplete="current-password">
+    </div>
+    <p class="tb-hint">
+      Your boxes are found in the account; there is nothing else to enter. The password is used once to
+      sign in, then a refresh token. Unofficial — not made or supported by tonies.
+    </p>
+    <hr>
+    <p class="tb-hint">
+      Volume, Playback, Figure and the battery are always exposed. Turned off, a control disappears at the
+      next restart, and its automations with it.
+    </p>
+    <div id="tb-controls"></div>
+  </div>
+</div>
+
+<div class="card mb-3 tb-hidden" data-pane="box">
+  <div class="card-body">
+    <p class="tb-hint">
+      Given to every box of the account each time the plugin starts, as the tonies app would. Unticked, a
+      setting stays as set in the app.
+    </p>
+    <div id="tb-settings"></div>
+    <p class="tb-hint mb-0" id="tb-boxes"></p>
+  </div>
+</div>
+
+
+<script>
+  (async () => {
+    const PLATFORM = 'Toniebox2';
+    const SETTINGS = [
+      { group: 'Everyday' },
+      { key: 'maxVolume', label: 'Maximum volume, speaker' },
+      { key: 'maxHeadphoneVolume', label: 'Maximum volume, headphones' },
+      { key: 'lightringBrightness', label: 'Light ring brightness' },
+      { group: 'Bedtime' },
+      { key: 'bedtimeMaxVolume', label: 'Maximum volume, speaker' },
+      { key: 'bedtimeMaxHeadphoneVolume', label: 'Maximum volume, headphones' },
+      { key: 'bedtimeLightringBrightness', label: 'Night light brightness' },
+    ];
+    const CONTROLS = [
+      { key: 'chapterLight', label: 'Expose the chapter light', hint: 'Adds a light whose brightness is how far the story is — 100 % the last chapter. Slide it to jump to a chapter.' },
+      { key: 'skipButtons', label: 'Expose next and previous chapter', hint: 'Adds two switches that skip a chapter forward or back, then turn back off on their own.' },
+      { key: 'restartButton', label: 'Expose start over', hint: 'Adds a switch that starts the story from the beginning.' },
+      { key: 'sleepTimer', label: 'Expose the sleep timer', hint: 'Adds a switch that starts the box\'s sleep timer, for the length set under Box settings.' },
+      { key: 'onlineSensor', label: 'Expose the online sensor', hint: 'Adds an occupancy sensor, free while the box sleeps or is out of Wi-Fi — to start automations.' },
+    ];
+    const MINUTES = [5, 15, 30, 45, 60];
+
+    homebridge.hideSchemaForm();
+
+    const configs = await homebridge.getPluginConfig();
+    if (!configs.length) {
+      configs.push({ platform: PLATFORM, name: 'Toniebox 2' });
+    }
+    const config = configs[0];
+    const boxes = (await homebridge.request('/boxes').catch(() => [])) ?? [];
+
+    let pending;
+    function changed() {
+      clearTimeout(pending);
+      pending = setTimeout(() => void homebridge.updatePluginConfig(configs), 250);
+    }
+
+    // Tabs.
+    for (const tab of document.querySelectorAll('[data-tab]')) {
+      tab.addEventListener('click', () => {
+        for (const other of document.querySelectorAll('[data-tab]')) {
+          other.classList.toggle('active', other === tab);
+        }
+        for (const pane of document.querySelectorAll('[data-pane]')) {
+          pane.classList.toggle('tb-hidden', pane.dataset.pane !== tab.dataset.tab);
+        }
+      });
+    }
+
+    // Account.
+    for (const key of ['username', 'password']) {
+      const input = document.getElementById(`tb-${key}`);
+      input.value = config[key] ?? '';
+      input.addEventListener('input', () => {
+        config[key] = key === 'username' ? input.value.trim() : input.value;
+        changed();
+      });
+    }
+
+    const element = (tag, props = {}, children = []) => {
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...children);
+      return node;
+    };
+
+    /** What each box has in the app, as the plugin last found it. */
+    function inApp(key, unit = ' %') {
+      const values = boxes
+        .map((box) => ({ name: box.name, value: box.settings?.[key] }))
+        .filter((box) => typeof box.value === 'number');
+      if (!values.length) {
+        return '';
+      }
+      const same = values.every((box) => box.value === values[0].value);
+      return same
+        ? `In the app: ${values[0].value}${unit}`
+        : `In the app: ${values.map((box) => `${box.name} ${box.value}${unit}`).join(', ')}`;
+    }
+
+    // Box settings: ticked, the plugin gives it; else it stays as in the app.
+    const settings = document.getElementById('tb-settings');
+    for (const setting of SETTINGS) {
+      if (setting.group) {
+        settings.append(element('div', { className: 'tb-group', textContent: setting.group }));
+        continue;
+      }
+      const id = `tb-${setting.key}`;
+      const app = boxes.map((box) => box.settings?.[setting.key]).find((v) => typeof v === 'number');
+      const set = typeof config[setting.key] === 'number';
+      const tick = element('input', { type: 'checkbox', className: 'form-check-input', id, checked: set });
+      const range = element('input', { type: 'range', className: 'form-range', min: 0, max: 100, step: 1 });
+      range.setAttribute('aria-label', setting.label);
+      const value = element('span', { className: 'tb-value' });
+      const show = () => {
+        const on = tick.checked;
+        range.disabled = !on;
+        range.value = String(on ? config[setting.key] : (app ?? 50));
+        value.textContent = on || app !== undefined ? `${range.value} %` : '–';
+      };
+      tick.addEventListener('change', () => {
+        if (tick.checked) {
+          config[setting.key] = app ?? 50;
+        } else {
+          delete config[setting.key];
+        }
+        show();
+        changed();
+      });
+      range.addEventListener('input', () => {
+        config[setting.key] = Number(range.value);
+        value.textContent = `${range.value} %`;
+        changed();
+      });
+      show();
+      settings.append(
+        element('div', { className: 'tb-row' }, [
+          element('div', { className: 'form-check' }, [tick, element('label', { className: 'form-check-label', htmlFor: id, textContent: setting.label })]),
+          range,
+          value,
+          element('div', { className: 'tb-app tb-hint', textContent: inApp(setting.key) }),
+        ]),
+      );
+    }
+
+    // The sleep timer's length.
+    const select = element('select', { className: 'form-select', id: 'tb-sleepTimerMinutes' }, [
+      element('option', { value: '', textContent: 'As the box' }),
+      ...MINUTES.map((m) => element('option', { value: String(m), textContent: `${m} minutes` })),
+    ]);
+    select.value = MINUTES.includes(config.sleepTimerMinutes) ? String(config.sleepTimerMinutes) : '';
+    select.addEventListener('change', () => {
+      if (select.value) {
+        config.sleepTimerMinutes = Number(select.value);
+      } else {
+        delete config.sleepTimerMinutes;
+      }
+      changed();
+    });
+    settings.append(
+      element('div', { className: 'tb-group', textContent: 'Sleep Timer' }),
+      element('div', { className: 'tb-row' }, [
+        element('label', { htmlFor: 'tb-sleepTimerMinutes', textContent: 'Length' }),
+        select,
+        element('span'),
+        element('div', { className: 'tb-app tb-hint', textContent: 'How long the Sleep Timer switch runs; the plugin’s own, not set on the box' }),
+      ]),
+    );
+
+    document.getElementById('tb-boxes').textContent = boxes.length
+      ? `Boxes: ${boxes.map((box) => box.name).join(', ')} — as found when the plugin last started.`
+      : 'The values in the app show here once the plugin has started with your account.';
+
+    // What is exposed to HomeKit.
+    const controls = document.getElementById('tb-controls');
+    for (const control of CONTROLS) {
+      const id = `tb-${control.key}`;
+      const tick = element('input', { type: 'checkbox', className: 'form-check-input', id, checked: config[control.key] !== false });
+      tick.addEventListener('change', () => {
+        config[control.key] = tick.checked;
+        changed();
+      });
+      controls.append(
+        element('div', { className: 'form-check mb-3' }, [
+          tick,
+          element('label', { className: 'form-check-label', htmlFor: id, textContent: control.label }),
+          element('div', { className: 'tb-hint', textContent: control.hint }),
+        ]),
+      );
+    }
+  })();
+</script>

@@ -13,10 +13,9 @@ test('names match package.json and the config schema', () => {
   assert.equal(schema.pluginType, 'platform');
 });
 
-test('every optional control is in the settings form, on by default', () => {
+test('every optional control is in the schema, on by default', () => {
   const schema = JSON.parse(readFileSync(new URL('../config.schema.json', import.meta.url), 'utf8'));
   for (const key of CONTROLS) {
     assert.equal(schema.schema.properties[key]?.default, true, key);
   }
-  assert.deepEqual(schema.layout.at(-1).items, [...CONTROLS]);
 });

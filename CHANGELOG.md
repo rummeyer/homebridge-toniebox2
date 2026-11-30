@@ -8,8 +8,15 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A settings page of its own**, in two tabs: *General* — the account, and
+  what to expose to HomeKit — and *Box settings*, each beside the value the box
+  has in the app.
+- **Box settings** in the plugin's settings: the highest volume on speaker and
+  headphones, the light ring, and the same at bedtime with the night light —
+  given to every box at each start where it has others; empty ones left as in
+  the tonies app. The *Sleep Timer*'s length: 5, 15, 30, 45 or 60 minutes.
 - **Controls to choose**: *Chapter*, the skip switches, *Start Over*,
-  *Sleep Timer* and *Online* can each be switched off in the settings;
+  *Sleep Timer* and *Online* can each be left unexposed;
   *Volume*, *Playback*, *Figure* and the battery are always there.
 - The HomeKit side for the Toniebox 2: volume as a light, play and pause,
   next and previous chapter, battery. A box offline stays responsive with its

@@ -20,50 +20,116 @@
         "required": true
       },
       "chapterLight": {
-        "title": "Light \"Chapter\" — how far the story is; slide it to jump to a chapter",
+        "title": "Expose the chapter light",
         "type": "boolean",
-        "default": true
+        "default": true,
+        "description": "Adds a light whose brightness is how far the story is — 100 % the last chapter. Slide it to jump to a chapter."
       },
       "skipButtons": {
-        "title": "Switches \"Next Chapter\" and \"Previous Chapter\"",
+        "title": "Expose next and previous chapter",
         "type": "boolean",
-        "default": true
+        "default": true,
+        "description": "Adds two switches that skip a chapter forward or back, then turn back off on their own."
       },
       "restartButton": {
-        "title": "Switch \"Start Over\"",
+        "title": "Expose start over",
         "type": "boolean",
-        "default": true
+        "default": true,
+        "description": "Adds a switch that starts the story from the beginning."
       },
       "sleepTimer": {
-        "title": "Switch \"Sleep Timer\"",
+        "title": "Expose the sleep timer",
         "type": "boolean",
-        "default": true
+        "default": true,
+        "description": "Adds a switch that starts the box's sleep timer."
       },
       "onlineSensor": {
-        "title": "Occupancy sensor \"Online\" — free while the box sleeps",
+        "title": "Expose the online sensor",
         "type": "boolean",
-        "default": true
+        "default": true,
+        "description": "Adds an occupancy sensor, free while the box sleeps or is out of Wi-Fi."
+      },
+      "sleepTimerMinutes": {
+        "title": "Sleep Timer length",
+        "description": "How long the Sleep Timer switch runs; empty: the box’s own default",
+        "type": "integer",
+        "oneOf": [
+          {
+            "title": "5 minutes",
+            "enum": [
+              5
+            ]
+          },
+          {
+            "title": "15 minutes",
+            "enum": [
+              15
+            ]
+          },
+          {
+            "title": "30 minutes",
+            "enum": [
+              30
+            ]
+          },
+          {
+            "title": "45 minutes",
+            "enum": [
+              45
+            ]
+          },
+          {
+            "title": "60 minutes",
+            "enum": [
+              60
+            ]
+          }
+        ]
+      },
+      "maxVolume": {
+        "title": "Maximum volume, speaker (%)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "placeholder": "as in the tonies app"
+      },
+      "maxHeadphoneVolume": {
+        "title": "Maximum volume, headphones (%)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "placeholder": "as in the tonies app"
+      },
+      "lightringBrightness": {
+        "title": "Light ring brightness (%)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "placeholder": "as in the tonies app"
+      },
+      "bedtimeMaxVolume": {
+        "title": "Maximum volume, speaker (%)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "placeholder": "as in the tonies app"
+      },
+      "bedtimeMaxHeadphoneVolume": {
+        "title": "Maximum volume, headphones (%)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "placeholder": "as in the tonies app"
+      },
+      "bedtimeLightringBrightness": {
+        "title": "Night light brightness (%)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "placeholder": "as in the tonies app"
       }
     }
   },
-  "layout": [
-    "username",
-    {
-      "key": "password",
-      "type": "password"
-    },
-    {
-      "type": "fieldset",
-      "title": "HomeKit controls",
-      "description": "Volume, play and pause, the figure sensor and the battery are always there. Choose which of these each box has as well.",
-      "expandable": true,
-      "items": [
-        "chapterLight",
-        "skipButtons",
-        "restartButton",
-        "sleepTimer",
-        "onlineSensor"
-      ]
-    }
-  ]
+  "customUi": true,
+  "customUiPath": "./homebridge-ui"
 }

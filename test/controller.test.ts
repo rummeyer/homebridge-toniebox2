@@ -84,6 +84,19 @@ test('a volume set while offline is sent once the box is back', async () => {
   assert.equal(client.sent.length, 1);
 });
 
+test('the sleep timer runs as long as set, else the box default', async () => {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.apply({ sleepTimerDefault: 1800 });
+  await box.setSleepTimer(true);
+  box.sleepTimerSeconds = 3600;
+  await box.setSleepTimer(true);
+  assert.deepEqual(
+    client.sent.map((s) => s.command.payload.duration),
+    [1800, 3600],
+  );
+});
+
 test('percent to step, on the scale the box reports', () => {
   assert.equal(levelFor(100, 20), 20);
   assert.equal(levelFor(5, 20), 1);

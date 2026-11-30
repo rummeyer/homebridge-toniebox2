@@ -178,7 +178,7 @@ test("the account's boxes are announced and subscribed, without any configured",
   const announced: unknown[] = [];
   cloud.on('boxes', (boxes) => announced.push(boxes));
   await cloud.connect();
-  assert.deepEqual(announced, [[{ name: 'Kids Room', mac: '6c:1d:eb:00:11:22' }]]);
+  assert.deepEqual(announced, [[{ name: 'Kids Room', mac: '6c:1d:eb:00:11:22', settings: {} }]]);
   made[0].client.connected = true;
   made[0].client.emit('connect');
   assert.deepEqual(made[0].client.subscribed, ['external/toniebox/6c:1d:eb:00:11:22/#']);
@@ -192,5 +192,32 @@ test("a Creative-Tonie's chapters come from the account, matched by its ID in an
   assert.equal(await cloud.creativeChapters('856104e0'), 3, 'counted from the list');
   assert.equal(await cloud.creativeChapters('AAE004E0'), undefined, 'empty');
   assert.equal(await cloud.creativeChapters('1A2B3C4D500304E0'), undefined, 'a bought tonie');
+  await cloud.close();
+});
+
+test('settings that differ are sent to the box, the rest left alone', async () => {
+  const calls: { url: string; method?: string; body?: unknown }[] = [];
+  const fetchFn = (async (url: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') {
+      calls.push({ url, method: init.method, body: JSON.parse(String(init.body)) });
+      return new Response('{}');
+    }
+    if (url.endsWith('/households/h1/tonieboxes'))
+      return new Response(
+        JSON.stringify([{ id: 'x', name: 'Kids Room', macAddress: '6c:1d:eb:00:11:22', maxVolume: 100, lightringBrightness: 5 }]),
+      );
+    return api(url);
+  }) as unknown as typeof fetch;
+  const infos: string[] = [];
+  const cloud = new CloudClient({
+    token: async () => 'tok',
+    log: { ...quiet, info: (m: string) => infos.push(m) },
+    fetch: fetchFn,
+    settings: { maxVolume: 80, lightringBrightness: 5 },
+    connect: () => new FakeMqtt() as unknown as MqttClient,
+  });
+  await cloud.connect();
+  assert.deepEqual(calls, [{ url: 'https://api.tonie.cloud/v2/households/h1/tonieboxes/x', method: 'PATCH', body: { maxVolume: 80 } }]);
+  assert.ok(infos.includes('Settings for Kids Room: maxVolume 100 → 80.'));
   await cloud.close();
 });

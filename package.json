@@ -36,12 +36,14 @@
   },
   "files": [
     "dist",
+    "homebridge-ui",
     "config.schema.json",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
   ],
   "dependencies": {
+    "@homebridge/plugin-ui-utils": "^2.2.6",
     "mqtt": "^5.16.0"
   },
   "devDependencies": {

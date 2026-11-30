@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 
+import type { BoxSettings } from './config.ts';
 import type { Command } from './topics.ts';
 
 /** What is known about a box. A field is undefined until the box reported it. */
@@ -34,6 +35,8 @@ export interface BoxState {
 export interface CloudBox {
   name: string;
   mac: string;
+  /** Its settings as the account has them, after the plugin's own were given. */
+  settings?: BoxSettings;
 }
 
 export interface ClientEvents {

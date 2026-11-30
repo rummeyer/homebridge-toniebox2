@@ -1,5 +1,6 @@
 import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig as HbConfig } from 'homebridge';
 
+import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BoxAccessory } from './accessory.ts';
@@ -14,6 +15,9 @@ import { BoxController } from './controller.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
 import { normalizeBoxId } from './topics.ts';
 import { TrackCatalogue } from './tracks.ts';
+
+/** Where the boxes and their settings are noted for the settings page. */
+export const BOXES_FILE = 'toniebox2-boxes.json';
 
 /** How long without a connection before the boxes count as offline. */
 const OFFLINE_AFTER_MS = 30_000;
@@ -41,6 +45,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         token: () => auth.token(),
         expires: () => auth.expires(),
         boxIds: () => [...this.cached.values()].map((a) => String(a.context.boxId ?? '')).filter(Boolean),
+        settings: this.config.settings,
         log,
       });
     } else {
@@ -117,6 +122,9 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     }
     let view: BoxAccessory | undefined;
     const controller = new BoxController(boxId, this.client, (state) => view?.update(state));
+    if (this.config.sleepTimerMinutes) {
+      controller.sleepTimerSeconds = this.config.sleepTimerMinutes * 60;
+    }
     view = new BoxAccessory(this.api, accessory, controller, this.config);
     this.boxes.set(boxId, controller);
   }
@@ -140,6 +148,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
 
   /** The account's boxes: each one an accessory, those no longer there removed. */
   private reconcile(boxes: CloudBox[]): void {
+    void this.noteBoxes(boxes);
     const wanted = new Set<string>();
     for (const box of boxes) {
       const boxId = normalizeBoxId(box.mac);
@@ -166,6 +175,18 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         this.boxes.delete(String(accessory.context.boxId ?? ''));
       }
       this.log.info(`Removed ${stale.map((a) => a.displayName).join(', ')}: no longer in the account.`);
+    }
+  }
+
+  /** The boxes and their settings, for the settings page to show. */
+  private async noteBoxes(boxes: CloudBox[]): Promise<void> {
+    const file = join(this.api.user.storagePath(), BOXES_FILE);
+    try {
+      const data = boxes.map((box) => ({ name: box.name, settings: box.settings ?? {} }));
+      await writeFile(`${file}.tmp`, JSON.stringify(data, null, 2));
+      await rename(`${file}.tmp`, file);
+    } catch (error) {
+      this.log.debug(`Could not note the boxes: ${error}`);
     }
   }
 }

@@ -168,8 +168,27 @@ at the next restart; one no longer in it is removed.
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 
 *Volume*, *Playback*, *Figure* and the battery are always there; the
-other controls each box has unless switched off — under *HomeKit controls* in the settings.
+other controls each box has unless switched off — the *Expose …* boxes on the
+settings page's *General* tab.
 A control switched off disappears at the next restart, and its automations with it.
+
+### Box settings
+
+On the settings page's *Box settings* tab, the settings the tonies app makes,
+given to every box of the account at each start — each with what the box has
+in the app beside it. A setting left unticked stays as set in the app; one
+ticked wins over the app at the next restart. The log says what changed:
+`Settings for Kids Room: maxVolume 100 → 80.`
+
+| Setting | | |
+|---|---|---|
+| `maxVolume` | 0–100 % | The highest volume on the speaker |
+| `maxHeadphoneVolume` | 0–100 % | The highest volume on headphones |
+| `lightringBrightness` | 0–100 % | The light ring's brightness |
+| `bedtimeMaxVolume` | 0–100 % | At bedtime: the highest volume on the speaker |
+| `bedtimeMaxHeadphoneVolume` | 0–100 % | At bedtime: the highest volume on headphones |
+| `bedtimeLightringBrightness` | 0–100 % | At bedtime: the night light's brightness |
+| `sleepTimerMinutes` | 5, 15, 30, 45, 60 | How long the *Sleep Timer* switch runs; empty: the box's own default |
 
 Without an account there are no boxes, and the log says so.
 
@@ -281,7 +300,8 @@ app: `external/toniebox/6C1DEB001122/volume/state`.
 |---|---|
 | Sign-in | `POST https://login.tonies.com/auth/realms/tonies/protocol/openid-connect/token`, client `my-tonies` — `grant_type=password`, then `refresh_token` |
 | The account | `GET https://api.tonie.cloud/v2/me` — its `uuid` |
-| The boxes | `GET /v2/households`, then `GET /v2/households/{id}/tonieboxes` |
+| The boxes | `GET /v2/households`, then `GET /v2/households/{id}/tonieboxes` — with their settings: `maxVolume`, `maxHeadphoneVolume`, `lightringBrightness`, `bedtimeMaxVolume`, `bedtimeMaxHeadphoneVolume`, `bedtimeLightringBrightness` (percentages), and more |
+| A box's settings | `PATCH /v2/households/{id}/tonieboxes/{box id}` with the fields to change |
 | Creative-Tonies | `GET /v2/households/{id}/creativetonies` — each `id` as the box reports `tonie`, and `chaptersPresent` |
 | The live connection | `wss://ici.tonie.cloud:443/`, MQTT 5, user name the account's `uuid`, password the access token |
 
