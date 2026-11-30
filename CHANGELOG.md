@@ -4,36 +4,34 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-11-30
 
-### Changed
-
-- The occupancy sensor *Figure* is called **Tonie**; one still under the old
-  name is renamed, one renamed in the Home app keeps its name.
+The wake-up alarm, and what a day with a real box showed: chapters counted
+from 0, uneven volume steps, the sleep timer's length from the app.
 
 ### Added
 
 - **The wake-up alarm**, as the tonies app's: a switch *Alarm* sets it for the
   next alarm time — an automation each evening makes it daily — with its tone
   (Morning Glow, Birdsong Rhythm, Sound Hopper, Wake-up Call, Good Morning
-  Beat — the German app's names beside them — or none), volume and sunrise light under *Box settings*.
-  It shares the box's one timer with the *Sleep Timer*.
-  Switched on while the box sleeps, it is set as soon as the box wakes.
-  More than 18 hours ahead — further than the box can count — it waits
-  until it is near enough.
+  Beat — the German app's names beside them — or none), volume and sunrise
+  light under *Box settings*. It shares the box's one timer with the *Sleep
+  Timer*; an alarm set in the app shows on *Alarm* too. Switched on while the
+  box sleeps, it is set as soon as the box wakes; more than 18 hours ahead —
+  further than the box can count — it waits until it is near enough.
+
+### Changed
+
+- The occupancy sensor *Figure* is called **Tonie**; one still under the old
+  name is renamed, one renamed in the Home app keeps its name.
+- **Sliders show what the box does**: the *Chapter* light let go between
+  chapters springs back to the chapter played, a volume to the step the box
+  took.
+- A content whose number of chapters cannot be found says so in the log.
+- The settings page no longer names the boxes found.
 
 ### Fixed
 
-- **A box setting could not be unticked**: Homebridge merges what the
-  settings page saves into the config, so a setting the page removed stayed.
-  It is now saved as empty.
-- **A slider shows what the box does**: the *Chapter* light slid to between
-  chapters springs back to the chapter played, a volume to the step the box
-  took — no longer left where the finger let go.
-- **The connection renewed four times instead of once** every five minutes:
-  the token was renewed later than the connection, which reconnected with the
-  old token every 10 seconds until a fresh one came. Only one sign-in each
-  time, as before — but three needless connections.
 - **Chapters one off**: the box counts them from 0, the app from 1. The
   *Chapter* light showed 0 % for the first chapter and one chapter short
   after it, and a jump landed one chapter later than asked.
@@ -44,10 +42,13 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - **The Sleep Timer's default length** is the one set in the tonies app, as
   the box reports it — not always 30 minutes. The settings page says
   *As in the app*.
-
-### Changed
-
-- A content whose number of chapters cannot be found says so in the log.
+- **A box setting could not be unticked**: Homebridge merges what the
+  settings page saves into the config, so a setting the page removed stayed.
+  It is now saved as empty.
+- **The connection renewed four times instead of once** every five minutes:
+  the token was renewed later than the connection, which reconnected with the
+  old token every 10 seconds until a fresh one came. Only one sign-in each
+  time, as before — but three needless connections.
 
 ## [1.0.0] - 2026-11-30
 
@@ -101,5 +102,6 @@ cloud as the tonies app talks to it.
   over once it stands. Reconnects with a growing pause; a box counts as offline
   only after 30 seconds without a connection.
 
+[1.1.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.1.0
 [1.0.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.0.0
 [0.1.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v0.1.0
