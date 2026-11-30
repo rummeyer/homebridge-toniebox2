@@ -6,8 +6,8 @@ import type { AlarmConfig, Controls } from './config.ts';
 import type { BoxController } from './controller.ts';
 import { chapterPercent } from './controller.ts';
 
-/** Battery below 20 % and not charging counts as low. */
-export const LOW_BATTERY = 20;
+/** Battery below 10 % and not charging counts as low. */
+export const LOW_BATTERY = 10;
 
 /** The battery is low: below LOW_BATTERY and not charging. */
 function isLow(state: BoxState): boolean {

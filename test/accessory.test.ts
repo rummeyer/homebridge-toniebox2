@@ -34,14 +34,14 @@ test('every control is there by default, none of the optional ones when left out
 
 test("the box's state reaches HomeKit", () => {
   const { accessory, box } = setup();
-  box.apply({ volume: 40, playing: true, figure: true, chapter: 7, chapters: 14, battery: 15, charging: false });
+  box.apply({ volume: 40, playing: true, figure: true, chapter: 7, chapters: 14, battery: 8, charging: false });
   assert.equal(get(accessory, 'volume', Service.Lightbulb, Characteristic.Brightness), 40);
   assert.equal(get(accessory, 'volume', Service.Lightbulb, Characteristic.On), true);
   assert.equal(get(accessory, 'playing', Service.Switch, Characteristic.On), true);
   assert.equal(get(accessory, 'chapter', Service.Lightbulb, Characteristic.Brightness), 50);
   assert.equal(get(accessory, 'figure', Service.OccupancySensor, Characteristic.OccupancyDetected), 1);
   const battery = accessory.getService(Service.Battery as never)!;
-  assert.equal(battery.getCharacteristic(Characteristic.BatteryLevel as never).value, 15);
+  assert.equal(battery.getCharacteristic(Characteristic.BatteryLevel as never).value, 8);
   assert.equal(battery.getCharacteristic(Characteristic.StatusLowBattery as never).value, 1);
   assert.equal(get(accessory, 'battery-low', Service.OccupancySensor, Characteristic.OccupancyDetected), 1);
   box.apply({ charging: true });
@@ -108,4 +108,12 @@ test('a command that fails is logged and told to HomeKit as not responding', asy
   const playing = accessory.getServiceById(Service.Switch as never, 'playing')!.getCharacteristic(Characteristic.On as never);
   await assert.rejects(playing.handleSetRequest(true), (error) => error === hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
   assert.deepEqual(warned, ['Kids Room, Playback: offline']);
+});
+
+test('the battery is low below 10 %, not at 15 %', () => {
+  const { accessory, box } = setup();
+  box.apply({ battery: 15, charging: false });
+  assert.equal(get(accessory, 'battery-low', Service.OccupancySensor, Characteristic.OccupancyDetected), 0);
+  box.apply({ battery: 9 });
+  assert.equal(get(accessory, 'battery-low', Service.OccupancySensor, Characteristic.OccupancyDetected), 1);
 });

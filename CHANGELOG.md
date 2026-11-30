@@ -9,9 +9,13 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **An occupancy sensor *Battery Low***, occupied while the battery is below
-  20 % and not charging: the Home app starts automations from a sensor, not
+  10 % and not charging: the Home app starts automations from a sensor, not
   from a battery's status — a notification by Pushover, say. Exposed by
   default; *Expose the low-battery sensor* on the settings page.
+
+### Changed
+
+- The battery counts as low below 10 %, no longer 20 %.
 
 ## [1.1.3] - 2026-11-30
 

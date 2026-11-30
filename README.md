@@ -80,9 +80,9 @@ plugin never names them again.
 | **Switch *Alarm*** | On while the wake-up alarm is set. On sets it for the next alarm time under [Box settings](#box-settings) — tonight's 7:00 tomorrow morning — off clears it. Only with an alarm time |
 | **Occupancy sensor *Tonie*** | Occupied while a tonie stands on the box |
 | **Occupancy sensor *Online*** | Occupied while the box is online, free while it is not |
-| **Occupancy sensor *Battery Low*** | Occupied while the battery is below 20 % and not charging |
+| **Occupancy sensor *Battery Low*** | Occupied while the battery is below 10 % and not charging |
 | **Switches *Next / Previous Chapter*, *Start Over*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
-| **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
+| **Battery** | Its level, *low* below 10 % unless charging, and whether it charges |
 
 The volume is a light because the Home app has no volume control it shows for
 a speaker of this kind; a light's slider does the job, in automations too.

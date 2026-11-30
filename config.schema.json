@@ -63,7 +63,7 @@
         "title": "Expose the low-battery sensor",
         "type": "boolean",
         "default": true,
-        "description": "Adds an occupancy sensor, occupied while the battery is below 20 % and not charging — to start an automation."
+        "description": "Adds an occupancy sensor, occupied while the battery is below 10 % and not charging — to start an automation."
       },
       "sleepTimerMinutes": {
         "title": "Sleep Timer length",
