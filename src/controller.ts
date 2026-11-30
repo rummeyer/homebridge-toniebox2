@@ -84,6 +84,11 @@ export class BoxController {
   sleepTimerSeconds: number | undefined;
   /** A volume set while the box was offline, sent once it is back. */
   private pendingLevel: number | undefined;
+  /**
+   * An alarm set or cleared while the box slept: it cannot be reached then,
+   * so it is set — for its next time, as of then — or cleared once it wakes.
+   */
+  private pendingAlarm: { on: true; alarm: AlarmConfig } | { on: false } | undefined;
 
   readonly id: string;
   private readonly client: TonieClient;
@@ -117,6 +122,14 @@ export class BoxController {
       this.pendingLevel = undefined;
       this.client.send(this.id, volumeCommand(level)).catch(() => {
         this.pendingLevel ??= level;
+      });
+    }
+    if (wasOffline && change.online === true && this.pendingAlarm !== undefined) {
+      const pending = this.pendingAlarm;
+      this.pendingAlarm = undefined;
+      const command = pending.on ? alarmCommand(secondsUntil(pending.alarm.time, new Date()), pending.alarm) : sleepTimerCommand(undefined);
+      this.client.send(this.id, command).catch(() => {
+        this.pendingAlarm ??= pending;
       });
     }
     if (change.volumeLevel !== undefined && this.pendingLevel !== undefined) {
@@ -190,6 +203,13 @@ export class BoxController {
       this.apply({ alarm: false });
       return;
     }
+    if (this.state.online === false) {
+      // Asleep: set once it wakes. Cleared before it was set, there is nothing to do.
+      this.pendingAlarm = on && alarm ? { on: true, alarm } : this.pendingAlarm?.on ? undefined : { on: false };
+      this.apply({ alarm: on, sleepTimer: false });
+      return;
+    }
+    this.pendingAlarm = undefined;
     await this.client.send(this.id, on && alarm ? alarmCommand(secondsUntil(alarm.time, now), alarm) : sleepTimerCommand(undefined));
     this.apply({ alarm: on, sleepTimer: false });
   }

@@ -13,6 +13,7 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   (Morning Glow, Birdsong Rhythm, Sound Hopper, Wake-up Call, Good Morning
   Beat — the German app's names beside them — or none), volume and sunrise light under *Box settings*.
   It shares the box's one timer with the *Sleep Timer*.
+  Switched on while the box sleeps, it is set as soon as the box wakes.
 
 ### Fixed
 

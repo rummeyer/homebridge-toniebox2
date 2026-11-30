@@ -190,3 +190,31 @@ test('a running timer, not said what for, stays as known, else is the sleep time
   other.apply({ timer: true });
   assert.equal(other.state.sleepTimer, true);
 });
+
+test('an alarm set while the box sleeps is set once it wakes, for its next time then', async () => {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  const alarm = { time: '07:00', tone: null, volume: 100, morningLight: true };
+  box.apply({ online: false });
+  await box.setAlarm(true, alarm);
+  assert.deepEqual(client.sent, []);
+  assert.equal(box.state.alarm, true);
+  box.apply({ online: true });
+  await Promise.resolve();
+  assert.equal(client.sent.length, 1);
+  const payload = client.sent[0].command.payload as { oneTimeAlarm: boolean; duration: number };
+  assert.equal(payload.oneTimeAlarm, true);
+  assert.ok(payload.duration > 0 && payload.duration <= 86_400);
+
+  // Set and cleared while asleep: nothing to send.
+  box.apply({ online: false });
+  await box.setAlarm(false, alarm);
+  box.apply({ online: false });
+  const quiet = new BoxController('b2', client);
+  quiet.apply({ online: false });
+  await quiet.setAlarm(true, alarm);
+  await quiet.setAlarm(false, alarm);
+  quiet.apply({ online: true });
+  await Promise.resolve();
+  assert.equal(client.sent.filter((s) => s.boxId === 'b2').length, 0);
+});

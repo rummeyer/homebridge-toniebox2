@@ -248,6 +248,11 @@ starting the *Sleep Timer* clears the alarm. While the alarm is set, *Sleep
 Timer* is off. An alarm set in the tonies app shows on *Alarm* too: the
 plugin sees the app's command, which says it is one.
 
+A box that sleeps — and it does, on its charger too — cannot be reached: the
+alarm switched on then is set the moment the box wakes, for its next alarm
+time as of then. An evening automation thus sets it as soon as the box is
+used at bedtime. Once set, the box rings by its own clock, asleep or not.
+
 | Setting | Default | |
 |---|---|---|
 | `alarmTime` | none | The alarm time, `07:00`. Without it there is no *Alarm* switch |
