@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-11-30
+
+The first stable version: every control and box setting confirmed on a real
+Toniebox 2. The same plugin as 0.1.0, now published by GitHub Actions.
+
+### Changed
+
+- Declared stable: from here on, settings and HomeKit controls change only in
+  a new major version.
+- Released from GitHub through npm trusted publishing, with no npm token
+  anywhere.
+
 ## [0.1.0] - 2026-11-30
 
 The first release: the Toniebox 2 in the Apple Home app, through the tonies
@@ -44,4 +56,5 @@ cloud as the tonies app talks to it.
   over once it stands. Reconnects with a growing pause; a box counts as offline
   only after 30 seconds without a connection.
 
+[1.0.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.0.0
 [0.1.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v0.1.0
