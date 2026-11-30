@@ -203,7 +203,7 @@
 
     // The sleep timer's length.
     const select = element('select', { className: 'form-select', id: 'tb-sleepTimerMinutes' }, [
-      element('option', { value: '', textContent: 'As the box' }),
+      element('option', { value: '', textContent: 'As in the app' }),
       ...MINUTES.map((m) => element('option', { value: String(m), textContent: `${m} minutes` })),
     ]);
     select.value = MINUTES.includes(config.sleepTimerMinutes) ? String(config.sleepTimerMinutes) : '';
@@ -221,7 +221,7 @@
         element('label', { htmlFor: 'tb-sleepTimerMinutes', textContent: 'Length' }),
         select,
         element('span'),
-        element('div', { className: 'tb-app tb-hint tb-flush', textContent: 'How long the Sleep Timer switch runs; the plugin’s own, not set on the box' }),
+        element('div', { className: 'tb-app tb-hint tb-flush', textContent: 'How long the Sleep Timer switch runs; “As in the app”: the length set in the tonies app' }),
       ]),
     );
 

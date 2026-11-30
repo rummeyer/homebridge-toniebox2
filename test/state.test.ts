@@ -38,7 +38,7 @@ test('the formats the box sends', () => {
       'toniebox/playback/state',
       '{"tonie":"8CC0","paused":false,"blocked":false,"ended":false,"contentVersion":1673445177,"chapter":2}',
     ),
-    { playing: true, figure: true, chapter: 2, contentId: 1673445177, tonie: '8CC0' },
+    { playing: true, figure: true, chapter: 3, contentId: 1673445177, tonie: '8CC0' },
   );
   assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":"8CC0","paused":true,"ended":false}'), {
     playing: false,
@@ -74,4 +74,8 @@ test('the sleep timer from the bedtime state', () => {
     { sleepTimer: true, sleepTimerDefault: 900 },
   );
   assert.equal(parseState('toniebox/app-reply/bedtime-state', '{"alarm":{}}'), undefined);
+});
+
+test("the box's first chapter, 0, is chapter 1", () => {
+  assert.equal(parseState('toniebox/playback/state', '{"tonie":"1A2B","paused":false,"ended":false,"chapter":0}')?.chapter, 1);
 });

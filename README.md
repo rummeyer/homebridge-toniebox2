@@ -74,7 +74,7 @@ plugin never names them again.
 | **Light *Volume*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume |
 | **Light *Chapter*** | Its brightness is how far the story is: chapter 8 of 14 is 57 %, the last one 100 %. Slide it to jump to the chapter nearest; on and off play and pause |
 | **Switch *Playback*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
-| **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set under [Box settings](#box-settings) — else the box's own, 30 minutes — off stops it |
+| **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set under [Box settings](#box-settings) — else the length set in the tonies app — off stops it |
 | **Occupancy sensor *Figure*** | Occupied while a figure stands on the box |
 | **Occupancy sensor *Online*** | Occupied while the box is online, free while it is not |
 | **Switches *Next / Previous Chapter*, *Start Over*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
@@ -212,9 +212,9 @@ account: tick a setting and slide it. Beside each, what the box has in the app
   touches it.
 - A box that sleeps takes the new settings when it wakes: they are kept in
   the tonies cloud.
-- The **Sleep Timer**'s length is the plugin's own: the box has no setting for
-  it, the length goes with each start of the timer. Left at *As the box*, the
-  box's own applies — 30 minutes.
+- The **Sleep Timer**'s length goes with each start of the timer from HomeKit;
+  the box itself is not changed. Left at *As in the app*, the length set in
+  the tonies app applies, as the box reports it.
 
 In `config.json`, a setting left out is one left unticked:
 
@@ -226,7 +226,7 @@ In `config.json`, a setting left out is one left unticked:
 | `bedtimeMaxVolume` | 0–100 % | At bedtime: the highest volume on the speaker |
 | `bedtimeMaxHeadphoneVolume` | 0–100 % | At bedtime: the highest volume on headphones |
 | `bedtimeLightringBrightness` | 0–100 % | At bedtime: the night light's brightness |
-| `sleepTimerMinutes` | 5, 15, 30, 45, 60 | How long the *Sleep Timer* switch runs; left out: the box's own default |
+| `sleepTimerMinutes` | 5, 15, 30, 45, 60 | How long the *Sleep Timer* switch runs; left out: the length set in the tonies app |
 
 ## How it works
 

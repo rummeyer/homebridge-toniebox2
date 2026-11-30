@@ -49,9 +49,9 @@ export function sleepTimerCommand(seconds: number | undefined): Command {
   };
 }
 
-/** To a chapter's beginning, as the app's chapter list does. */
+/** To a chapter's beginning, as the app's chapter list does: the first chapter is 1, the box's 0. */
 export function positionCommand(chapter: number): Command {
-  return { topic: CONTROL_TOPICS.playback, payload: { action: 'setPosition', chapter, ms: 0 } };
+  return { topic: CONTROL_TOPICS.playback, payload: { action: 'setPosition', chapter: chapter - 1, ms: 0 } };
 }
 
 /** Box IDs are MAC addresses; written without separators, in upper case. */

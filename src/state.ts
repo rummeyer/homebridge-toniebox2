@@ -82,7 +82,8 @@ export function parseState(topic: string, payload: string): BoxState | undefined
         return {
           playing,
           ...('tonie' in data ? { figure } : {}),
-          ...(chapter === undefined ? {} : { chapter: Math.round(chapter) }),
+          // The box counts chapters from 0, the app and HomeKit from 1.
+          ...(chapter === undefined ? {} : { chapter: Math.round(chapter) + 1 }),
           ...(contentId === undefined ? {} : { contentId }),
           ...(typeof tonie === 'string' && tonie ? { tonie: tonie.toUpperCase() } : {}),
         };

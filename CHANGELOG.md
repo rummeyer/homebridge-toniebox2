@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Chapters one off**: the box counts them from 0, the app from 1. The
+  *Chapter* light showed 0 % for the first chapter and one chapter short
+  after it, and a jump landed one chapter later than asked.
+- **The Sleep Timer's default length** is the one set in the tonies app, as
+  the box reports it — not always 30 minutes. The settings page says
+  *As in the app*.
+
+### Changed
+
+- A content whose number of chapters cannot be found says so in the log.
+
 ## [1.0.0] - 2026-11-30
 
 The first stable version: every control and box setting confirmed on a real

@@ -75,8 +75,9 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
           }
           if (chapters && box.state.contentId === contentId) {
             box.apply({ chapters });
+            this.log.debug(`Content ${contentId}: ${chapters} chapters.`);
           } else if (!chapters) {
-            this.log.debug(`No chapter count for content ${contentId}.`);
+            this.log.info(`No chapter count for content ${contentId}: the light Chapter stays at 0 %.`);
           }
         })();
       }

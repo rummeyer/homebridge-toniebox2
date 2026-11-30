@@ -143,7 +143,7 @@ test('setting the chapter light jumps there; the same chapter sends nothing', as
   await box.restart();
   assert.deepEqual(
     client.sent.map((s) => s.command.payload),
-    [{ action: 'setPosition', chapter: 14, ms: 0 }, { action: 'restart' }],
+    [{ action: 'setPosition', chapter: 13, ms: 0 }, { action: 'restart' }],
   );
   assert.equal(box.state.chapter, 14);
 });

@@ -40,7 +40,7 @@ export interface PlatformConfig extends Controls {
   password: string;
   /** Given to every box of the account at each start. */
   settings: BoxSettings;
-  /** How long the Sleep Timer runs, in minutes; else the box's own default. */
+  /** How long the Sleep Timer runs, in minutes; else the length set in the tonies app, as the box reports it. */
   sleepTimerMinutes?: number;
 }
 

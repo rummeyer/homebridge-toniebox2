@@ -45,7 +45,7 @@ export class BoxController {
   maxLevel = DEFAULT_MAX_LEVEL;
   /** The step the scale was learned from: a higher one is more exact. */
   private learnedFrom = 0;
-  /** How long the sleep timer runs, as set; else the box's own default. */
+  /** How long the sleep timer runs, as set; else the length set in the tonies app, as the box reports it. */
   sleepTimerSeconds: number | undefined;
   /** A volume set while the box was offline, sent once it is back. */
   private pendingLevel: number | undefined;

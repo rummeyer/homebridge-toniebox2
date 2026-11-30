@@ -51,7 +51,7 @@
       },
       "sleepTimerMinutes": {
         "title": "Sleep Timer length",
-        "description": "How long the Sleep Timer switch runs; empty: the box’s own default",
+        "description": "How long the Sleep Timer switch runs; empty: the length set in the tonies app",
         "type": "integer",
         "oneOf": [
           {
