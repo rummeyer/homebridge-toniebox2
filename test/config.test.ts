@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { parseConfig, secondsUntil, settingsPatch } from '../src/config.ts';
 
-const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, alarmSwitch: true, onlineSensor: true };
+const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, alarmSwitch: true, onlineSensor: true, batterySensor: true };
 
 test('account and every control by default; boxes from an older config are ignored', () => {
   assert.deepEqual(parseConfig({ username: ' a@example.com ', password: 'p', boxes: [{ id: 'x' }] }), {

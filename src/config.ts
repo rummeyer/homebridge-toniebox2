@@ -15,6 +15,8 @@ export interface Controls {
   onlineSensor: boolean;
   /** A switch for the wake-up alarm; only with an alarm time set. */
   alarmSwitch: boolean;
+  /** An occupancy sensor for a low battery, to start an automation — a notification, say. */
+  batterySensor: boolean;
 }
 
 /** Settings each box is given, as in the tonies app; one left out stays as it is there. */
@@ -56,7 +58,7 @@ export interface AlarmConfig extends Alarm {
   time: string;
 }
 
-export const CONTROLS: readonly (keyof Controls)[] = ['chapterLight', 'skipButtons', 'restartButton', 'sleepTimer', 'alarmSwitch', 'onlineSensor'];
+export const CONTROLS: readonly (keyof Controls)[] = ['chapterLight', 'skipButtons', 'restartButton', 'sleepTimer', 'alarmSwitch', 'onlineSensor', 'batterySensor'];
 
 /**
  * Reads the user's config. The boxes are not configured: they are the

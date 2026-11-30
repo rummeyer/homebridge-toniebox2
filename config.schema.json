@@ -59,6 +59,12 @@
         "default": true,
         "description": "Adds an occupancy sensor, free while the box sleeps or is out of Wi-Fi."
       },
+      "batterySensor": {
+        "title": "Expose the low-battery sensor",
+        "type": "boolean",
+        "default": true,
+        "description": "Adds an occupancy sensor, occupied while the battery is below 20 % and not charging — to start an automation."
+      },
       "sleepTimerMinutes": {
         "title": "Sleep Timer length",
         "description": "How long the Sleep Timer switch runs; empty: the length set in the tonies app",

@@ -80,6 +80,7 @@ plugin never names them again.
 | **Switch *Alarm*** | On while the wake-up alarm is set. On sets it for the next alarm time under [Box settings](#box-settings) — tonight's 7:00 tomorrow morning — off clears it. Only with an alarm time |
 | **Occupancy sensor *Tonie*** | Occupied while a tonie stands on the box |
 | **Occupancy sensor *Online*** | Occupied while the box is online, free while it is not |
+| **Occupancy sensor *Battery Low*** | Occupied while the battery is below 20 % and not charging |
 | **Switches *Next / Previous Chapter*, *Start Over*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
 | **Battery** | Its level, *low* below 20 % unless charging, and whether it charges |
 
@@ -100,8 +101,9 @@ counts as offline only after 30 seconds without a connection.
 
 ### Ideas for automations
 
-The **Tonie** and **Online** sensors are there to start automations: the Home
-app can start one from a sensor, never from a light or a switch.
+The **Tonie**, **Online** and **Battery Low** sensors are there to start
+automations: the Home app can start one from a sensor, never from a light, a
+switch or a battery's status.
 
 - **A story starts**: a tonie put on in the evening — the room's light
   dimmed, the blinds down.
@@ -114,8 +116,11 @@ app can start one from a sensor, never from a light or a switch.
 - **Quiet at night**: the house's *Good Night* scene sets the box to 10 %, so
   a tonie put on at night does not wake anyone.
 - **Leaving home**: when the last person leaves, pause it.
-- **Battery low**: the battery's *low* as a notification, so the box is on
-  its charger before the next evening.
+- **Battery low**: when *Battery Low* detects, a notification — so the box is
+  on its charger before the next evening. The Home app sends none of its own;
+  a plugin such as
+  [homebridge-pushover-notification](https://www.npmjs.com/package/homebridge-pushover-notification)
+  makes one a switch to turn on.
 - **Lights with the story**: while *Playback* is on in the evening, the
   child's night light on, dimmed; off again a while after it stops.
 
@@ -181,7 +186,7 @@ automations with it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-dark.png">
-  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-light.png" alt="The Settings tab: the tonies account with its email and password, and below it under HomeKit the boxes Expose the chapter light, Expose next and previous chapter, Expose start over, Expose the sleep timer, Expose the alarm and Expose the online sensor, each ticked, with a line on what it adds" width="760">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-light.png" alt="The Settings tab: the tonies account with its email and password, and below it under HomeKit the boxes Expose the chapter light, Expose next and previous chapter, Expose start over, Expose the sleep timer, Expose the alarm, Expose the online sensor and Expose the low-battery sensor, each ticked, with a line on what it adds" width="760">
 </picture>
 
 In `config.json`:
@@ -196,6 +201,7 @@ In `config.json`:
 | `sleepTimer` | `true` | The switch *Sleep Timer* |
 | `alarmSwitch` | `true` | The switch *Alarm*, with an alarm time set |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
+| `batterySensor` | `true` | The occupancy sensor *Battery Low* |
 
 Without an account there are no boxes, and the log says so.
 

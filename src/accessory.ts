@@ -9,6 +9,11 @@ import { chapterPercent } from './controller.ts';
 /** Battery below 20 % and not charging counts as low. */
 export const LOW_BATTERY = 20;
 
+/** The battery is low: below LOW_BATTERY and not charging. */
+function isLow(state: BoxState): boolean {
+  return state.battery !== undefined && state.battery < LOW_BATTERY && !state.charging;
+}
+
 /** After HomeKit set a value, how long until it is shown as the box has it. */
 export const SNAP_BACK_MS = 300;
 
@@ -32,7 +37,7 @@ interface Binding {
  *   last chapter; set, it jumps there;
  * - switches for next and previous chapter and for starting over, which turn
  *   back off on their own; switches for the sleep timer and the wake-up alarm;
- * - sensors for the tonie on the box and for being online;
+ * - sensors for the tonie on the box, for being online and for a low battery;
  * - the battery.
  * Volume, play, the Tonie sensor and battery are always there; the rest as the settings
  * say. While the box is offline the last known values are shown — the
@@ -110,6 +115,13 @@ export class BoxAccessory {
       this.bind(online, OccupancyDetected, (s) => occupied(s.online), OccupancyDetected.OCCUPANCY_DETECTED);
     }
 
+    // A low battery as a sensor: the Home app starts automations from a
+    // sensor, never from a battery's status.
+    const batteryLow = this.optional(controls.batterySensor, Service.OccupancySensor, 'Battery Low', 'battery-low');
+    if (batteryLow) {
+      this.bind(batteryLow, OccupancyDetected, (s) => occupied(s.battery === undefined ? undefined : isLow(s)), OccupancyDetected.OCCUPANCY_NOT_DETECTED);
+    }
+
     this.button(controls.skipButtons, 'Next Chapter', 'next', () => box.next());
     this.button(controls.skipButtons, 'Previous Chapter', 'previous', () => box.previous());
     this.button(controls.restartButton, 'Start Over', 'restart', () => box.restart());
@@ -120,11 +132,7 @@ export class BoxAccessory {
       battery,
       StatusLowBattery,
       (s) =>
-        s.battery === undefined
-          ? undefined
-          : s.battery < LOW_BATTERY && !s.charging
-            ? StatusLowBattery.BATTERY_LEVEL_LOW
-            : StatusLowBattery.BATTERY_LEVEL_NORMAL,
+        s.battery === undefined ? undefined : isLow(s) ? StatusLowBattery.BATTERY_LEVEL_LOW : StatusLowBattery.BATTERY_LEVEL_NORMAL,
       StatusLowBattery.BATTERY_LEVEL_NORMAL,
     );
     this.bind(
