@@ -29,10 +29,10 @@ in the account, nothing else to enter — becomes an accessory in HomeKit: a
 **light** whose brightness is the **volume**, a **light** whose brightness is
 **how far the story is** — slide it to jump to a chapter — a **switch** that
 plays and pauses, switches that **skip a chapter**, **start over**, run the
-**sleep timer** or set the **wake-up alarm**, **sensors** for the figure on the box and for the box being
-online, and the **battery**. What the box does — a figure put on, the volume
-turned at its ears, the battery running low — shows in the Home app within a
-second.
+**sleep timer** or set the **wake-up alarm**, **sensors** for the tonie on
+the box and for the box being online, and the **battery**. What the box does
+— a tonie put on, the volume turned at its ears, the battery running low —
+shows in the Home app within a second.
 
 The plugin's own settings page sets what the tonies app sets: the **highest
 volume** on speaker and headphones, the **light ring**, and the same at
@@ -73,9 +73,9 @@ plugin never names them again.
 
 | In HomeKit | |
 |---|---|
-| **Light *Volume*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume |
-| **Light *Chapter*** | Its brightness is how far the story is: chapter 8 of 14 is 57 %, the last one 100 %. Slide it to jump to the chapter nearest; on and off play and pause |
-| **Switch *Playback*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
+| **Light *Volume*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume. Set, it snaps to the box's nearest step |
+| **Light *Chapter*** | Its brightness is how far the story is: chapter 8 of 14 is 57 %, the last one 100 %. Slide it to jump to the chapter nearest; let go between chapters, it snaps back to the chapter played. On and off play and pause |
+| **Switch *Playback*** | On while the box plays: a tonie on it, not paused, not at its end. Off pauses, on plays |
 | **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set under [Box settings](#box-settings) — else the length set in the tonies app — off stops it |
 | **Switch *Alarm*** | On while the wake-up alarm is set. On sets it for the next alarm time under [Box settings](#box-settings) — tonight's 7:00 tomorrow morning — off clears it. Only with an alarm time |
 | **Occupancy sensor *Tonie*** | Occupied while a tonie stands on the box |
@@ -103,7 +103,7 @@ counts as offline only after 30 seconds without a connection.
 The **Tonie** and **Online** sensors are there to start automations: the Home
 app can start one from a sensor, never from a light or a switch.
 
-- **A story starts**: a figure put on in the evening — the room's light
+- **A story starts**: a tonie put on in the evening — the room's light
   dimmed, the blinds down.
 - **Bedtime**: at 19:30 the volume down to 20 % and the *Sleep Timer* on;
   the box switches itself off when it runs out.
@@ -112,7 +112,7 @@ app can start one from a sensor, never from a light or a switch.
 - **The box went away**: *Online* turns free — a notification that it fell out of
   the Wi-Fi or its battery ran empty.
 - **Quiet at night**: the house's *Good Night* scene sets the box to 10 %, so
-  a figure put on at night does not wake anyone.
+  a tonie put on at night does not wake anyone.
 - **Leaving home**: when the last person leaves, pause it.
 - **Battery low**: the battery's *low* as a notification, so the box is on
   its charger before the next evening.
@@ -218,11 +218,14 @@ account: tick a setting and slide it. Beside each, what the box has in the app
   touches it.
 - A box that sleeps takes the new settings when it wakes: they are kept in
   the tonies cloud.
+- The values *In the app* are those the plugin found at its last start; one
+  changed in the app since shows after the next restart.
 - The **Sleep Timer**'s length goes with each start of the timer from HomeKit;
   the box itself is not changed. Left at *As in the app*, the length set in
   the tonies app applies, as the box reports it.
 
-In `config.json`, a setting left out is one left unticked:
+In `config.json`, a setting left out — or `null`, as the settings page
+saves one unticked — is one left unticked:
 
 | Setting | | |
 |---|---|---|
@@ -251,7 +254,8 @@ plugin sees the app's command, which says it is one.
 A box that sleeps — and it does, on its charger too — cannot be reached: the
 alarm switched on then is set the moment the box wakes, for its next alarm
 time as of then. An evening automation thus sets it as soon as the box is
-used at bedtime. Once set, the box stays awake until the alarm and rings by its own clock.
+used at bedtime. Once set, the box stays awake until the alarm and rings by
+its own clock.
 
 The box takes an alarm at most 18 hours ahead — it counts the seconds in 16
 bits, and more wrap round. One further away, the plugin keeps until it is
@@ -298,14 +302,15 @@ subscribes to everything each of your boxes reports; commands — a volume, play
 pause, a chapter — it publishes as the app does.
 
 **Five minutes at a time.** The cloud ends a connection when its token runs
-out. A minute and a half before, the plugin gets a fresh token, opens a second
-connection with it, and lets the first one go once the second stands — so
-there is no break, and *Online* never flickers. Should the
+out. Two minutes before, the plugin gets a fresh token; half a minute later it
+opens a second connection with it, and lets the first one go once the second
+stands — so there is no break, and *Online* never flickers. Should the
 connection drop all the same, it comes back after 1 second, then after 5, 10,
 20 … up to 5 minutes between tries.
 
-**The chapters.** The box reports the chapter it plays and the audio ID of
-its content, not how many chapters there are. Those come from
+**The chapters.** The box reports the chapter it plays — counted from 0,
+where the app and HomeKit count from 1 — and the audio ID of its content, not
+how many chapters there are. Those come from
 [tonies-json](https://github.com/toniebox-reverse-engineering/tonies-json),
 the open catalogue of all tonies: the plugin fetches it once a week, keeps
 only the number of tracks per audio ID, and looks each content up there. A
@@ -365,6 +370,14 @@ controls are not affected.
 started with your account yet, or could not list the boxes. Restart the child
 bridge and open the page again.
 
+**The alarm did not ring**: was the box asleep when *Alarm* was switched on?
+Then it is set only once the box wakes — press an ear and check the tonies
+app. The box also needs its charger and the 3+ age mode, and a tonie still
+playing keeps it silent.
+
+**A setting comes back after unticking it**: an older settings page removed
+it, which Homebridge does not save. Untick it again on the current page.
+
 **`Subscribe error: Not authorized`**: the cloud does not let this account see
 the box. Check in the tonies app that the box is in one of your households.
 
@@ -388,13 +401,13 @@ app: `external/toniebox/6C1DEB001122/volume/state`.
 | Topic | Direction | Payload |
 |---|---|---|
 | `toniebox/app-control/volume` | to the box | `{ "level": 4 }` — a step |
-| `toniebox/app-control/playback` | to the box | `{ "action": "start" \| "pause" \| "next" \| "prev" \| "restart" }`, or `{ "action": "setPosition", "chapter": 8, "ms": 0 }` |
+| `toniebox/app-control/playback` | to the box | `{ "action": "start" \| "pause" \| "next" \| "prev" \| "restart" }`, or `{ "action": "setPosition", "chapter": 7, "ms": 0 }` — chapter 8, counted from 0 |
 | `toniebox/app-control/sleep` | to the box | puts the box to sleep; not used yet |
-| `toniebox/app-control/stl` | to the box | the sleep timer: `{ "state": "on", "duration": 1800 }` (seconds), or `{ "state": "off" }`. The alarm: `{ "state": "on", "oneTimeAlarm": true, "duration": 42180, "alarm": { "morningLight": true, "tone": "alarmLoop1.opus", "volume": 100 } }` — the seconds until it sounds |
+| `toniebox/app-control/stl` | to the box | the sleep timer: `{ "state": "on", "duration": 1800 }` (seconds), or `{ "state": "off" }`. The alarm: `{ "state": "on", "oneTimeAlarm": true, "duration": 42180, "alarm": { "morningLight": true, "tone": "alarmLoop1.opus", "volume": 100 } }` — the seconds until it sounds, at most 65 535 |
 | `toniebox/app-control/alarm-preview` | to the box | plays a tone: `{ "tone": "alarmLoop2.opus", "morningLight": false, "volume": 100 }`; `{ "tone": null }` stops it. Not used by the plugin |
 | `toniebox/app-reply/alarm` | from the box | the tone playing: `{"tone":"alarmLoop2.opus"}` or `{"tone":null}` |
 | `toniebox/volume/state` | from the box | `{"level":6,"hardwarePercentage":40}` — steps 1–5 are 5, 9, 14, 21, 30 %, then 10 % each |
-| `toniebox/playback/state` | from the box | `{"tonie":"…","paused":false,"ended":false,"contentVersion":1673445177,"chapter":2,"chapterDuration":390.0,…}` — `contentVersion` is the audio ID of tonies-json |
+| `toniebox/playback/state` | from the box | `{"tonie":"…","paused":false,"ended":false,"contentVersion":1673445177,"chapter":2,"chapterDuration":390.0,…}` — `chapter` counted from 0, `contentVersion` the audio ID of tonies-json |
 | `toniebox/online-state` | from the box | `{"onlineState":"connected"}` |
 | `toniebox/metrics/battery` | from the box | `{"percent":41,"status":"discharging",…}` |
 | `toniebox/metrics/headphones` | from the box | `{"speaker":{"output":true},"connected":[]}` |
