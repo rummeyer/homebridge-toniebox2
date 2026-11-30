@@ -207,7 +207,7 @@ account: tick a setting and slide it. Beside each, what the box has in the app
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/box-settings-dark.png">
-  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/box-settings-light.png" alt="The Box settings tab: under Everyday the maximum volume on speaker and on headphones and the light ring brightness, under Bedtime the maximum volumes and the night light brightness, each a tick box with a slider and its value, and below each what the box has in the app; the light ring ticked at 8 % while the app has 5 %; under Sleep Timer the length, 60 minutes; under Alarm the time 07:00, the tone Vogelgezwitscher-Rhythmus, the volume at 60 % and the sunrise light ticked" width="760">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/box-settings-light.png" alt="The Box settings tab: under Everyday the maximum volume on speaker and on headphones and the light ring brightness, under Bedtime the maximum volumes and the night light brightness, each a tick box with a slider and its value, and below each what the box has in the app; the light ring ticked at 8 % while the app has 5 %; under Sleep Timer the length, 60 minutes; under Alarm the time 07:00, the tone Birdsong Rhythm, the volume at 60 % and the sunrise light ticked" width="760">
 </picture>
 
 - A **ticked** setting is given to each box every time the plugin starts,
@@ -250,9 +250,24 @@ Timer* is off.
 | Setting | Default | |
 |---|---|---|
 | `alarmTime` | none | The alarm time, `07:00`. Without it there is no *Alarm* switch |
-| `alarmTone` | `alarmLoop1.opus` | `alarmLoop1.opus` Morgenglanz, `alarmLoop2.opus` Vogelgezwitscher-Rhythmus, `alarmLoop3.opus` Klanghüpfer, `alarmLoop4.opus` Aufwach-Ruf, `alarmLoop5.opus` Guten-Morgen-Beat; `""` none — the light only |
+| `alarmTone` | `alarmLoop1.opus` | One of the tones below; `""` none — the light only |
 | `alarmVolume` | `100` | The tone's volume, 0–100 % |
 | `alarmLight` | `true` | The sunrise light: the light ring wakes too |
+
+| `alarmTone` | Tone | In the German tonies app |
+|---|---|---|
+| `alarmLoop1.opus` | Morning Glow | Morgenglanz |
+| `alarmLoop2.opus` | Birdsong Rhythm | Vogelgezwitscher-Rhythmus |
+| `alarmLoop3.opus` | Sound Hopper | Klanghüpfer |
+| `alarmLoop4.opus` | Wake-up Call | Aufwach-Ruf |
+| `alarmLoop5.opus` | Good Morning Beat | Guten-Morgen-Beat |
+
+The English names are translations of the German app's; tonies publishes no
+list.
+
+As the tonies guides say, the alarm — the app's *Sunrise Alarm* — needs the
+box on its charger, so it works in the 3+ age mode only, and it does not sound
+while a tonie still plays.
 
 ## How it works
 

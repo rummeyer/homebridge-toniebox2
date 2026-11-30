@@ -10,8 +10,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The wake-up alarm**, as the tonies app's: a switch *Alarm* sets it for the
   next alarm time — an automation each evening makes it daily — with its tone
-  (Morgenglanz, Vogelgezwitscher-Rhythmus, Klanghüpfer, Aufwach-Ruf,
-  Guten-Morgen-Beat, or none), volume and sunrise light under *Box settings*.
+  (Morning Glow, Birdsong Rhythm, Sound Hopper, Wake-up Call, Good Morning
+  Beat — the German app's names beside them — or none), volume and sunrise light under *Box settings*.
   It shares the box's one timer with the *Sleep Timer*.
 
 ### Fixed

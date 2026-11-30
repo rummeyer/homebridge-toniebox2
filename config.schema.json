@@ -153,31 +153,31 @@
             ]
           },
           {
-            "title": "Morgenglanz",
+            "title": "Morning Glow (Morgenglanz)",
             "enum": [
               "alarmLoop1.opus"
             ]
           },
           {
-            "title": "Vogelgezwitscher-Rhythmus",
+            "title": "Birdsong Rhythm (Vogelgezwitscher-Rhythmus)",
             "enum": [
               "alarmLoop2.opus"
             ]
           },
           {
-            "title": "Klanghüpfer",
+            "title": "Sound Hopper (Klanghüpfer)",
             "enum": [
               "alarmLoop3.opus"
             ]
           },
           {
-            "title": "Aufwach-Ruf",
+            "title": "Wake-up Call (Aufwach-Ruf)",
             "enum": [
               "alarmLoop4.opus"
             ]
           },
           {
-            "title": "Guten-Morgen-Beat",
+            "title": "Good Morning Beat (Guten-Morgen-Beat)",
             "enum": [
               "alarmLoop5.opus"
             ]

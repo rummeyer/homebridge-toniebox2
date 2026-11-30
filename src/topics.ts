@@ -49,13 +49,13 @@ export function sleepTimerCommand(seconds: number | undefined): Command {
   };
 }
 
-/** The wake-up tones the tonies app offers, in its order. */
+/** The wake-up tones the tonies app offers, in its order: our English names, and the German app's. */
 export const ALARM_TONES = [
-  { file: 'alarmLoop1.opus', name: 'Morgenglanz' },
-  { file: 'alarmLoop2.opus', name: 'Vogelgezwitscher-Rhythmus' },
-  { file: 'alarmLoop3.opus', name: 'Klanghüpfer' },
-  { file: 'alarmLoop4.opus', name: 'Aufwach-Ruf' },
-  { file: 'alarmLoop5.opus', name: 'Guten-Morgen-Beat' },
+  { file: 'alarmLoop1.opus', name: 'Morning Glow', app: 'Morgenglanz' },
+  { file: 'alarmLoop2.opus', name: 'Birdsong Rhythm', app: 'Vogelgezwitscher-Rhythmus' },
+  { file: 'alarmLoop3.opus', name: 'Sound Hopper', app: 'Klanghüpfer' },
+  { file: 'alarmLoop4.opus', name: 'Wake-up Call', app: 'Aufwach-Ruf' },
+  { file: 'alarmLoop5.opus', name: 'Good Morning Beat', app: 'Guten-Morgen-Beat' },
 ] as const;
 
 /** How the box wakes: a tone or none, how loud, and the light ring rising like the sun. */
