@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { BoxController, chapterAt, chapterPercent, clampPercent, levelFor } from '../src/controller.ts';
+import { BoxController, chapterAt, chapterPercent, clampPercent, VolumeScale } from '../src/controller.ts';
 import { FakeClient } from './fake-client.ts';
 
 test('percentages are clamped and rounded', () => {
@@ -14,30 +14,30 @@ test('percentages are clamped and rounded', () => {
 test('volume and playback go to the box and into the state', async () => {
   const client = new FakeClient();
   const box = new BoxController('b1', client);
-  box.apply({ volume: 50, volumeLevel: 10 });
+  box.apply({ volume: 50, volumeLevel: 7 });
   await box.setVolume(55);
   await box.setPlaying(false);
   assert.deepEqual(
     client.sent.map((s) => [s.boxId, s.command.payload]),
     [
-      ['b1', { level: 11 }],
+      ['b1', { level: 7 }],
       ['b1', { action: 'pause' }],
     ],
   );
-  assert.equal(box.state.volume, 55);
-  assert.equal(box.state.volumeLevel, 11);
+  assert.equal(box.state.volume, 50, 'shown as the step it became');
+  assert.equal(box.state.volumeLevel, 7);
   assert.equal(box.state.playing, false);
 });
 
 test('switching the sound on brings back the last volume', async () => {
   const client = new FakeClient();
   const box = new BoxController('b1', client);
-  box.apply({ volume: 70, volumeLevel: 14 });
+  box.apply({ volume: 70, volumeLevel: 9 });
   await box.setSound(false);
   await box.setSound(true);
   assert.deepEqual(
     client.sent.map((s) => s.command.payload),
-    [{ level: 0 }, { level: 14 }],
+    [{ level: 0 }, { level: 9 }],
   );
 });
 
@@ -68,14 +68,14 @@ test('an offline box plays nothing and keeps the rest it last reported', () => {
 test('a volume set while offline is sent once the box is back', async () => {
   const client = new FakeClient();
   const box = new BoxController('b1', client);
-  box.apply({ online: true, volume: 50, volumeLevel: 10 });
+  box.apply({ online: true, volume: 50, volumeLevel: 7 });
   box.apply({ online: false });
   await box.setVolume(20);
   assert.deepEqual(client.sent, []);
-  assert.equal(box.state.volume, 20);
+  assert.equal(box.state.volume, 21);
   // The box wakes with its own volume: HomeKit keeps the wanted one.
-  box.apply({ volume: 50, volumeLevel: 10 });
-  assert.equal(box.state.volume, 20);
+  box.apply({ volume: 50, volumeLevel: 7 });
+  assert.equal(box.state.volume, 21);
   box.apply({ online: true });
   await Promise.resolve();
   assert.deepEqual(client.sent, [{ boxId: 'b1', command: { topic: 'toniebox/app-control/volume', payload: { level: 4 } } }]);
@@ -97,22 +97,22 @@ test('the sleep timer runs as long as set, else the box default', async () => {
   );
 });
 
-test('percent to step, on the scale the box reports', () => {
-  assert.equal(levelFor(100, 20), 20);
-  assert.equal(levelFor(5, 20), 1);
-  assert.equal(levelFor(0, 20), 0);
-  assert.equal(levelFor(150, 16), 16);
+test('percent to step, on the Toniebox 2 scale: small steps at the bottom', () => {
+  const scale = new VolumeScale();
+  assert.equal(scale.levelFor(100), 12);
+  assert.equal(scale.levelFor(30), 5);
+  assert.equal(scale.levelFor(20), 4);
+  assert.equal(scale.levelFor(5), 1);
+  assert.equal(scale.levelFor(0), 0);
+  assert.equal(scale.levelFor(150), 12);
+  assert.equal(scale.percentOf(4), 21);
 });
 
-test('the scale is learned from the box, from its highest step seen', () => {
+test('the scale follows what the box reports', () => {
   const box = new BoxController('b1', new FakeClient());
-  assert.equal(box.maxLevel, 20);
-  box.apply({ volume: 6, volumeLevel: 1 });
-  assert.equal(box.maxLevel, 17);
-  box.apply({ volume: 50, volumeLevel: 8 });
-  assert.equal(box.maxLevel, 16);
-  box.apply({ volume: 6, volumeLevel: 1 });
-  assert.equal(box.maxLevel, 16, 'a lower step does not overwrite');
+  box.apply({ volume: 57, volumeLevel: 8 });
+  assert.equal(box.scale.percentOf(8), 57);
+  assert.equal(box.scale.levelFor(58), 8);
 });
 
 test('the chapter as a share of the story, 100 % the last', () => {

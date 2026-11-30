@@ -11,6 +11,10 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - **Chapters one off**: the box counts them from 0, the app from 1. The
   *Chapter* light showed 0 % for the first chapter and one chapter short
   after it, and a jump landed one chapter later than asked.
+- **The volume's steps are not evenly apart**: 5, 9, 14, 21, 30 %, then 10 %
+  each. A volume set in HomeKit missed by up to a step — 30 % became 21 % —
+  and showed a percentage the box did not have. Each step's percentage now
+  comes from the box's reports.
 - **The Sleep Timer's default length** is the one set in the tonies app, as
   the box reports it — not always 30 minutes. The settings page says
   *As in the app*.

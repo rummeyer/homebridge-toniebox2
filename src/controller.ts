@@ -12,12 +12,47 @@ export function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, Math.round(value)));
 }
 
-/** Until the box has told its scale: one step at 5 %, as seen on a Toniebox 2. */
-export const DEFAULT_MAX_LEVEL = 20;
+/**
+ * A Toniebox 2's volume steps and the percentage each one is, as it reports
+ * them: small steps at the bottom, 10 % apart from the fifth.
+ */
+export const DEFAULT_SCALE: readonly number[] = [0, 5, 9, 14, 21, 30, 40, 50, 60, 70, 80, 90, 100];
 
-/** The box's step for a percentage, on a scale whose top step is maxLevel. */
-export function levelFor(percent: number, maxLevel: number): number {
-  return Math.round((clampPercent(percent) * maxLevel) / 100);
+/**
+ * The box's volume steps, each with its percentage: the Toniebox 2's to begin
+ * with, each step then as the box reports it. Steps are not evenly apart.
+ */
+export class VolumeScale {
+  private readonly percents: number[] = [...DEFAULT_SCALE];
+
+  /** A step the box reported, with its percentage. */
+  learn(level: number, percent: number): void {
+    if (Number.isInteger(level) && level >= 0 && level <= 50) {
+      this.percents[level] = clampPercent(percent);
+    }
+  }
+
+  /** The percentage a step is; a step never seen, the nearest one below. */
+  percentOf(level: number): number {
+    for (let l = Math.min(level, this.percents.length - 1); l >= 0; l--) {
+      if (this.percents[l] !== undefined) {
+        return this.percents[l];
+      }
+    }
+    return 0;
+  }
+
+  /** The step nearest a percentage. */
+  levelFor(percent: number): number {
+    const wanted = clampPercent(percent);
+    let best = 0;
+    this.percents.forEach((p, level) => {
+      if (p !== undefined && Math.abs(p - wanted) < Math.abs(this.percents[best] - wanted)) {
+        best = level;
+      }
+    });
+    return best;
+  }
 }
 
 /** How far the chapter is through the content, 100 % the last. */
@@ -41,10 +76,8 @@ export class BoxController {
   readonly state: BoxState = {};
   /** The last volume above zero, to come back to when switched on again. */
   private lastVolume = 30;
-  /** The box's top volume step, learned from what it reports. */
-  maxLevel = DEFAULT_MAX_LEVEL;
-  /** The step the scale was learned from: a higher one is more exact. */
-  private learnedFrom = 0;
+  /** The box's volume steps, learned from what it reports. */
+  readonly scale = new VolumeScale();
   /** How long the sleep timer runs, as set; else the length set in the tonies app, as the box reports it. */
   sleepTimerSeconds: number | undefined;
   /** A volume set while the box was offline, sent once it is back. */
@@ -63,6 +96,9 @@ export class BoxController {
   /** Takes a change the box reported. */
   apply(change: BoxState): void {
     const wasOffline = this.state.online === false;
+    if (change.volume !== undefined && change.volumeLevel !== undefined) {
+      this.scale.learn(change.volumeLevel, change.volume);
+    }
     Object.assign(this.state, change);
     // An offline box sleeps: it plays nothing until it is woken at its ear.
     if (change.online === false) {
@@ -79,15 +115,11 @@ export class BoxController {
     }
     if (change.volumeLevel !== undefined && this.pendingLevel !== undefined) {
       // The box's own volume while one waits to be sent: HomeKit keeps showing the wanted one.
-      this.state.volume = Math.round((this.pendingLevel * 100) / this.maxLevel);
+      this.state.volume = this.scale.percentOf(this.pendingLevel);
       this.state.volumeLevel = this.pendingLevel;
     }
     if (change.volume !== undefined && change.volume > 0) {
       this.lastVolume = change.volume;
-      if (change.volumeLevel !== undefined && change.volumeLevel >= this.learnedFrom && change.volumeLevel > 0) {
-        this.maxLevel = Math.max(1, Math.round((change.volumeLevel * 100) / change.volume));
-        this.learnedFrom = change.volumeLevel;
-      }
     }
     this.onChange(this.state);
   }
@@ -99,7 +131,7 @@ export class BoxController {
 
   async setVolume(percent: number): Promise<void> {
     const volume = clampPercent(percent);
-    const level = levelFor(volume, this.maxLevel);
+    const level = this.scale.levelFor(volume);
     if (this.state.online === false) {
       this.pendingLevel = level;
     } else {
@@ -107,7 +139,7 @@ export class BoxController {
       await this.client.send(this.id, volumeCommand(level));
     }
     // Shown as the step it became, until the box confirms.
-    this.apply({ volume: Math.round((level * 100) / this.maxLevel), volumeLevel: level });
+    this.apply({ volume: this.scale.percentOf(level), volumeLevel: level });
   }
 
   /** Volume as on/off, for a light's On: off is silence, on is the last volume. */

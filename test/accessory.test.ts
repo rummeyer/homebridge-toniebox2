@@ -55,7 +55,7 @@ test('HomeKit sets the volume and the playback', async () => {
   assert.deepEqual(
     client.sent.map((s) => s.command),
     [
-      { topic: 'toniebox/app-control/volume', payload: { level: 10 } },
+      { topic: 'toniebox/app-control/volume', payload: { level: 7 } },
       { topic: 'toniebox/app-control/playback', payload: { action: 'pause' } },
     ],
   );

@@ -271,10 +271,11 @@ as the app does; the cloud passes them on to the box. What it found is kept
 in `toniebox2-boxes.json` in Homebridge's storage folder, for the settings
 page to show: the page itself never signs in.
 
-**The volume.** The box counts its volume in **steps** — on a Toniebox 2 one
-step was 5 % — and reports both the step and its percentage. HomeKit shows the
-percentage; a volume set in the Home app is turned into the nearest step, on
-the scale the plugin learns from the box's own reports.
+**The volume.** The box counts its volume in **steps** and reports both the
+step and its percentage. The steps are not evenly apart: on a Toniebox 2 they
+are 5, 9, 14, 21 and 30 %, then 10 % each up to 100 %. HomeKit shows the
+percentage; a volume set in the Home app becomes the nearest step, and each
+step's percentage is taken from the box's own reports as they come.
 
 ## Your account
 
@@ -316,9 +317,9 @@ bridge and open the page again.
 **`Subscribe error: Not authorized`**: the cloud does not let this account see
 the box. Check in the tonies app that the box is in one of your households.
 
-**The volume jumps a little**: the box has steps, not percentages — 5 % apart
-on a Toniebox 2 — so 23 % becomes the nearest step. Turn the box once loud at
-its ear, and the plugin learns its scale more exactly.
+**The volume jumps a little**: the box has steps, not percentages — small
+ones at the bottom, 10 % apart from 30 % up — so 25 % becomes 21 % or 30 %,
+the nearest step.
 
 ***Online* stays free**: the box sleeps or is out of Wi-Fi — press an ear —
 or the Homebridge machine cannot reach the tonies cloud. The log says `No connection
@@ -340,7 +341,7 @@ app: `external/toniebox/6C1DEB001122/volume/state`.
 | `toniebox/app-control/sleep` | to the box | puts the box to sleep; not used yet |
 | `toniebox/app-control/stl` | to the box | the sleep timer: `{ "state": "on", "duration": 1800 }` (seconds), or `{ "state": "off" }` |
 | `toniebox/app-control/alarm-preview` | to the box | the alarm; not used yet |
-| `toniebox/volume/state` | from the box | `{"level":1,"hardwarePercentage":5}` |
+| `toniebox/volume/state` | from the box | `{"level":6,"hardwarePercentage":40}` — steps 1–5 are 5, 9, 14, 21, 30 %, then 10 % each |
 | `toniebox/playback/state` | from the box | `{"tonie":"…","paused":false,"ended":false,"contentVersion":1673445177,"chapter":2,"chapterDuration":390.0,…}` — `contentVersion` is the audio ID of tonies-json |
 | `toniebox/online-state` | from the box | `{"onlineState":"connected"}` |
 | `toniebox/metrics/battery` | from the box | `{"percent":41,"status":"discharging",…}` |
