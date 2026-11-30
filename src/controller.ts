@@ -102,6 +102,10 @@ export class BoxController {
       this.scale.learn(change.volumeLevel, change.volume);
     }
     Object.assign(this.state, change);
+    // The timer runs, and what for is not said: as it was known, else a sleep timer.
+    if (change.timer === true && change.alarm === undefined && change.sleepTimer === undefined && !this.state.alarm) {
+      this.state.sleepTimer = true;
+    }
     // An offline box sleeps: it plays nothing until it is woken at its ear.
     if (change.online === false) {
       this.state.playing = false;

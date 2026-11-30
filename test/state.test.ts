@@ -64,30 +64,44 @@ test('the formats the box sends', () => {
   assert.deepEqual(parseState('toniebox/metrics/headphones', '{"speaker":{"output":false},"connected":["jack"]}'), { headphones: true });
 });
 
-test('the sleep timer from the bedtime state', () => {
+test('the timer from the bedtime state', () => {
   assert.deepEqual(parseState('toniebox/app-reply/bedtime-state', '{"stl":{"state":"off","defaultDuration":1800}}'), {
+    timer: false,
     sleepTimer: false,
     alarm: false,
     sleepTimerDefault: 1800,
   });
+  // Running: what for, the command says; the state alone only when long.
   assert.deepEqual(
     parseState('toniebox/app-reply/bedtime-state', '{"stl":{"state":"on","duration":900,"defaultDuration":900,"until":1795980370221}}'),
-    { sleepTimer: true, alarm: false, sleepTimerDefault: 900 },
+    { timer: true, sleepTimerDefault: 900 },
   );
-  // An alarm, as the tonies app sets it: the same timer, run until the alarm.
   assert.deepEqual(
     parseState(
       'toniebox/app-reply/bedtime-state',
       '{"stl":{"state":"on","duration":42180,"defaultDuration":3600,"until":1796076068,"alarm":{"volume":100,"morningLight":true,"tone":"alarmLoop1.opus"}}}',
     ),
-    { sleepTimer: false, alarm: true, sleepTimerDefault: 3600 },
+    { timer: true, alarm: true, sleepTimer: false, sleepTimerDefault: 3600 },
   );
   assert.deepEqual(parseState('toniebox/app-reply/bedtime-state', '{"stl":{"state":"completed","defaultDuration":3600}}'), {
+    timer: false,
     sleepTimer: false,
     alarm: false,
     sleepTimerDefault: 3600,
   });
   assert.equal(parseState('toniebox/app-reply/bedtime-state', '{"alarm":{}}'), undefined);
+});
+
+test('the command says whether the timer is for an alarm', () => {
+  assert.deepEqual(
+    parseState(
+      'toniebox/app-control/stl',
+      '{"state":"on","oneTimeAlarm":true,"duration":300,"alarm":{"morningLight":true,"tone":"alarmLoop1.opus","volume":100}}',
+    ),
+    { sleepTimer: false, alarm: true },
+  );
+  assert.deepEqual(parseState('toniebox/app-control/stl', '{"state":"on","duration":1800}'), { sleepTimer: true, alarm: false });
+  assert.deepEqual(parseState('toniebox/app-control/stl', '{"state":"off","duration":1800}'), { sleepTimer: false, alarm: false });
 });
 
 test("the box's first chapter, 0, is chapter 1", () => {

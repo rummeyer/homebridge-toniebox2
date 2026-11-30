@@ -245,7 +245,8 @@ evening makes it a daily alarm.
 
 The box has one timer for both: setting the alarm ends a sleep timer, and
 starting the *Sleep Timer* clears the alarm. While the alarm is set, *Sleep
-Timer* is off.
+Timer* is off. An alarm set in the tonies app shows on *Alarm* too: the
+plugin sees the app's command, which says it is one.
 
 | Setting | Default | |
 |---|---|---|

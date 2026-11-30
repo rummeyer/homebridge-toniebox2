@@ -27,6 +27,8 @@ export interface BoxState {
   sleepTimer?: boolean;
   /** The timer runs for a wake-up alarm. */
   alarm?: boolean;
+  /** The box's timer runs, for a sleep timer or an alarm. */
+  timer?: boolean;
   /** The sleep timer's length as set in the tonies app, in seconds. */
   sleepTimerDefault?: number;
   charging?: boolean;

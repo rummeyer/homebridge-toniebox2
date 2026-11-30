@@ -1,5 +1,5 @@
 import type { BoxState } from './client.ts';
-import { STATE_TOPICS } from './topics.ts';
+import { CONTROL_TOPICS, STATE_TOPICS } from './topics.ts';
 
 /** The payload as an object, if it is JSON; a bare value is put under "value". */
 function decode(payload: string): Record<string, unknown> | undefined {
@@ -135,7 +135,9 @@ export function parseState(topic: string, payload: string): BoxState | undefined
     case STATE_TOPICS.bedtime: {
       // {"stl":{"state":"off","defaultDuration":1800}}: the sleep timer, and
       // with an alarm the same timer run until the alarm. The box does not say
-      // which; a timer longer than the app's longest, an hour, is an alarm.
+      // which: the command that started it does (below). Without it — the
+      // plugin started while the timer ran — a timer longer than the app's
+      // longest, an hour, is an alarm; a shorter one stays as it was known.
       const stl = data.stl;
       if (stl === null || typeof stl !== 'object') {
         return undefined;
@@ -147,11 +149,21 @@ export function parseState(topic: string, payload: string): BoxState | undefined
         return undefined;
       }
       const on = state === 'on';
-      const alarm = on && (num(timer, 'duration') ?? 0) > LONGEST_SLEEP_TIMER_S;
+      const long = on && (num(timer, 'duration') ?? 0) > LONGEST_SLEEP_TIMER_S;
       return {
-        ...(state === undefined ? {} : { sleepTimer: on && !alarm, alarm }),
+        ...(state === undefined ? {} : on ? { timer: true, ...(long ? { alarm: true, sleepTimer: false } : {}) } : { timer: false, sleepTimer: false, alarm: false }),
         ...(length ? { sleepTimerDefault: length } : {}),
       };
+    }
+    case CONTROL_TOPICS.sleepTimer: {
+      // A command to the box — the app's or the plugin's, both seen here:
+      // {"state":"on","oneTimeAlarm":true,"duration":300,"alarm":{…}} sets an alarm.
+      const state = text(data, 'state');
+      if (state === undefined) {
+        return undefined;
+      }
+      const alarm = state === 'on' && data.oneTimeAlarm === true;
+      return { sleepTimer: state === 'on' && !alarm, alarm };
     }
     default:
       return undefined;

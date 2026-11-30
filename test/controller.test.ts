@@ -180,3 +180,13 @@ test('the alarm is set for the next alarm time, as the tonies app sets it', asyn
   assert.equal(box.state.alarm, false);
   await assert.rejects(box.setAlarm(true, undefined));
 });
+
+test('a running timer, not said what for, stays as known, else is the sleep timer', () => {
+  const box = new BoxController('b1', new FakeClient());
+  box.apply({ sleepTimer: false, alarm: true });
+  box.apply({ timer: true });
+  assert.deepEqual([box.state.alarm, box.state.sleepTimer], [true, false]);
+  const other = new BoxController('b2', new FakeClient());
+  other.apply({ timer: true });
+  assert.equal(other.state.sleepTimer, true);
+});
