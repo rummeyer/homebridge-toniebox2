@@ -6,7 +6,7 @@
 <h1 align="center">homebridge-toniebox2</h1>
 
 <p align="center">
-  The <b>Toniebox 2</b> in the Apple Home app: its <b>volume</b>, <b>play and pause</b>, <b>how far the story is</b> and a jump to any chapter, the <b>sleep timer</b>, the <b>figure</b> on it and its <b>battery</b> &mdash; live, as the tonies app sees it. And its <b>settings</b>: highest volumes, light ring, night light.
+  The <b>Toniebox 2</b> in the Apple Home app: its <b>volume</b>, <b>play and pause</b>, <b>how far the story is</b> and a jump to any chapter, the <b>sleep timer</b>, a <b>wake-up alarm</b>, the <b>tonie</b> on it and its <b>battery</b> &mdash; live, as the tonies app sees it. And its <b>settings</b>: highest volumes, light ring, night light.
 </p>
 
 <p align="center">
