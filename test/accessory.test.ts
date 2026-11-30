@@ -94,3 +94,15 @@ test('the sensor once named Figure is Tonie, a name of your own kept', () => {
   new BoxAccessory(api, accessory, new BoxController('x', new FakeClient()), ALL);
   assert.equal(sensor.getCharacteristic(Characteristic.ConfiguredName as never).value, 'Story');
 });
+
+test('a command that fails is logged and told to HomeKit as not responding', async () => {
+  const warned: string[] = [];
+  const client = new FakeClient();
+  const accessory = new hap.Accessory('Kids Room', hap.uuid.generate('fails')) as unknown as PlatformAccessory;
+  const box = new BoxController('6C1DEB001122', client);
+  new BoxAccessory(api, accessory, box, ALL, undefined, (m) => warned.push(m));
+  client.fail = true;
+  const playing = accessory.getServiceById(Service.Switch as never, 'playing')!.getCharacteristic(Characteristic.On as never);
+  await assert.rejects(playing.handleSetRequest(true), (error) => error === hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+  assert.deepEqual(warned, ['Kids Room, Playback: offline']);
+});

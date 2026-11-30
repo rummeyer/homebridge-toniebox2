@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A failed command is the plugin's own to log**: no connection, a chapter
+  count not known — logged as a warning and told to HomeKit as *not
+  responding*, rather than thrown at Homebridge. A message from the cloud that
+  cannot be handled, or a failed chapter lookup, is logged and does no harm.
+
 ## [1.1.1] - 2026-11-30
 
 ### Changed

@@ -1,6 +1,7 @@
 import type { API, Characteristic, CharacteristicValue, PlatformAccessory, Service, WithUUID } from 'homebridge';
 
 import type { BoxState } from './client.ts';
+import { errorMessage } from './client.ts';
 import type { AlarmConfig, Controls } from './config.ts';
 import type { BoxController } from './controller.ts';
 import { chapterPercent } from './controller.ts';
@@ -42,11 +43,20 @@ export class BoxAccessory {
   private readonly api: API;
   readonly accessory: PlatformAccessory;
   private readonly box: BoxController;
+  private readonly warn: (message: string) => void;
 
-  constructor(api: API, accessory: PlatformAccessory, box: BoxController, controls: Controls, alarm?: AlarmConfig) {
+  constructor(
+    api: API,
+    accessory: PlatformAccessory,
+    box: BoxController,
+    controls: Controls,
+    alarm?: AlarmConfig,
+    warn: (message: string) => void = () => {},
+  ) {
     this.api = api;
     this.accessory = accessory;
     this.box = box;
+    this.warn = warn;
     const { Service, Characteristic } = api.hap;
     const { OccupancyDetected, ChargingState, StatusLowBattery } = Characteristic;
     const occupied = (yes: boolean | undefined) =>
@@ -151,7 +161,7 @@ export class BoxAccessory {
       // What was asked may not be what the box can do — a chapter's share, a
       // volume step: once HomeKit has taken the value, it shows the box's own.
       handle.onSet(async (asked) => {
-        await set(asked);
+        await this.run(service, set, asked);
         setTimeout(() => {
           const actual = binding.value(this.box.state);
           if (actual !== undefined && actual !== asked) {
@@ -160,6 +170,21 @@ export class BoxAccessory {
           }
         }, SNAP_BACK_MS);
       });
+    }
+  }
+
+  /**
+   * Runs what HomeKit asked. A failure — no connection, a chapter count not
+   * known — is logged here and told to HomeKit as "not responding", rather
+   * than thrown at Homebridge as the plugin's own error.
+   */
+  private async run(service: Service, action: (value: CharacteristicValue) => Promise<void>, value: CharacteristicValue): Promise<void> {
+    try {
+      await action(value);
+    } catch (error) {
+      const name = service.getCharacteristic(this.api.hap.Characteristic.ConfiguredName).value ?? service.displayName;
+      this.warn(`${this.accessory.displayName}, ${String(name)}: ${errorMessage(error)}`);
+      throw new this.api.hap.HapStatusError(this.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
     }
   }
 
@@ -213,7 +238,7 @@ export class BoxAccessory {
         if (!value) {
           return;
         }
-        await action();
+        await this.run(service, action, value);
         setTimeout(() => service.updateCharacteristic(Characteristic.On, false), 500);
       });
   }

@@ -382,7 +382,16 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     }, wait);
   }
 
+  /** A message from the cloud; nothing in it may break the connection, so failures are only logged. */
   private receive(topic: string, payload: string): void {
+    try {
+      this.handle(topic, payload);
+    } catch (error) {
+      this.options.log.warn(`Could not handle a message on ${topic}: ${errorMessage(error)}`);
+    }
+  }
+
+  private handle(topic: string, payload: string): void {
     const parsed = parseTopic(topic);
     const boxId = parsed && normalizeBoxId(parsed.boxId);
     if (!parsed || !boxId || !this.boxIds.includes(boxId)) {

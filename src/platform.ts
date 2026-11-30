@@ -6,7 +6,7 @@ import { BoxAccessory } from './accessory.ts';
 import { TonieAuth } from './auth.ts';
 import { CloudClient } from './cloud.ts';
 import type { CloudBox, TonieClient } from './client.ts';
-import { UnavailableClient } from './client.ts';
+import { errorMessage, UnavailableClient } from './client.ts';
 import { parseConfig } from './config.ts';
 import type { PlatformConfig } from './config.ts';
 import { BoxController } from './controller.ts';
@@ -83,7 +83,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         box.apply({ chapters: undefined });
         const contentId = change.contentId;
         const tonie = box.state.tonie;
-        void (async () => {
+        (async () => {
           let chapters = await this.catalogue.chapters(contentId);
           if (!chapters && tonie && this.client.creativeChapters) {
             chapters = await this.client.creativeChapters(tonie);
@@ -94,7 +94,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
           } else if (!chapters) {
             this.log.info(`No chapter count for content ${contentId}: the light Chapter stays at 0 %.`);
           }
-        })();
+        })().catch((error) => this.log.warn(`Could not count the chapters of content ${contentId}: ${errorMessage(error)}`));
       }
     });
     this.client.on('boxes', (boxes) => this.reconcile(boxes));
@@ -149,7 +149,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     if (this.config.sleepTimerMinutes) {
       controller.sleepTimerSeconds = this.config.sleepTimerMinutes * 60;
     }
-    view = new BoxAccessory(this.api, accessory, controller, this.config, this.config.alarm);
+    view = new BoxAccessory(this.api, accessory, controller, this.config, this.config.alarm, (message) => this.log.warn(message));
     this.boxes.set(boxId, controller);
   }
 
