@@ -19,6 +19,9 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A slider shows what the box does**: the *Chapter* light slid to between
+  chapters springs back to the chapter played, a volume to the step the box
+  took — no longer left where the finger let go.
 - **The connection renewed four times instead of once** every five minutes:
   the token was renewed later than the connection, which reconnected with the
   old token every 10 seconds until a fresh one came. Only one sign-in each

@@ -8,6 +8,9 @@ import { chapterPercent } from './controller.ts';
 /** Battery below 20 % and not charging counts as low. */
 export const LOW_BATTERY = 20;
 
+/** After HomeKit set a value, how long until it is shown as the box has it. */
+export const SNAP_BACK_MS = 300;
+
 /** A characteristic shown from the box's state: read on request, pushed on change. */
 interface Binding {
   service: Service;
@@ -145,7 +148,18 @@ export class BoxAccessory {
     this.bindings.push(binding);
     const handle = service.getCharacteristic(characteristic).onGet(() => binding.value(this.box.state) ?? binding.fallback);
     if (set) {
-      handle.onSet(set);
+      // What was asked may not be what the box can do — a chapter's share, a
+      // volume step: once HomeKit has taken the value, it shows the box's own.
+      handle.onSet(async (asked) => {
+        await set(asked);
+        setTimeout(() => {
+          const actual = binding.value(this.box.state);
+          if (actual !== undefined && actual !== asked) {
+            binding.last = actual;
+            service.updateCharacteristic(characteristic, actual);
+          }
+        }, SNAP_BACK_MS);
+      });
     }
   }
 

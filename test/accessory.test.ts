@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as hap from '@homebridge/hap-nodejs';
 import type { API, PlatformAccessory } from 'homebridge';
 
-import { BoxAccessory } from '../src/accessory.ts';
+import { BoxAccessory, SNAP_BACK_MS } from '../src/accessory.ts';
 import type { AlarmConfig } from '../src/config.ts';
 import { BoxController } from '../src/controller.ts';
 import { FakeClient } from './fake-client.ts';
@@ -66,4 +66,19 @@ test('the Alarm switch only with an alarm time', () => {
   const has = (a: PlatformAccessory) => a.services.some((s) => s.subtype === 'alarm');
   assert.equal(has(setup().accessory), false);
   assert.equal(has(setup(ALL, { time: '07:00', tone: null, volume: 100, morningLight: true }).accessory), true);
+});
+
+test('a chapter light slid to between chapters shows the chapter it is', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { accessory, box, client } = setup();
+  box.apply({ chapter: 1, chapters: 4 });
+  const brightness = accessory.getServiceById(Service.Lightbulb as never, 'chapter')!.getCharacteristic(Characteristic.Brightness as never);
+  await brightness.handleSetRequest(35);
+  assert.deepEqual(client.sent, [], 'still chapter 1');
+  t.mock.timers.tick(SNAP_BACK_MS);
+  assert.equal(brightness.value, 25);
+  await brightness.handleSetRequest(60);
+  t.mock.timers.tick(SNAP_BACK_MS);
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 1, ms: 0 });
+  assert.equal(brightness.value, 50);
 });
