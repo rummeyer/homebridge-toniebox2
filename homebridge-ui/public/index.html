@@ -33,26 +33,34 @@
   <li class="nav-item"><button type="button" class="nav-link" data-tab="box" role="tab">Box settings</button></li>
 </ul>
 
-<div class="card mb-3" data-pane="account">
-  <div class="card-body">
-    <div class="mb-3">
-      <label class="form-label" for="tb-username">tonies account (email)</label>
-      <input class="form-control" id="tb-username" type="email" autocomplete="username">
+<div data-pane="account">
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="card-title">Tonies account</h5>
+      <p class="card-text text-muted small mb-3">
+        Your boxes are found in the account; there is nothing else to enter. The password is used once to
+        sign in, then a refresh token. Unofficial — not made or supported by tonies.
+      </p>
+      <div class="mb-3">
+        <label class="form-label" for="tb-username">Email</label>
+        <input class="form-control" id="tb-username" type="email" autocomplete="username">
+      </div>
+      <div class="mb-0">
+        <label class="form-label" for="tb-password">Password</label>
+        <input class="form-control" id="tb-password" type="password" autocomplete="current-password">
+      </div>
     </div>
-    <div class="mb-3">
-      <label class="form-label" for="tb-password">Password</label>
-      <input class="form-control" id="tb-password" type="password" autocomplete="current-password">
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="card-title">HomeKit</h5>
+      <p class="card-text text-muted small mb-3">
+        Volume, Playback, Figure and the battery are always exposed. Turned off, a control disappears at the
+        next restart, and its automations with it.
+      </p>
+      <div id="tb-controls"></div>
     </div>
-    <p class="tb-hint">
-      Your boxes are found in the account; there is nothing else to enter. The password is used once to
-      sign in, then a refresh token. Unofficial — not made or supported by tonies.
-    </p>
-    <hr>
-    <p class="tb-hint">
-      Volume, Playback, Figure and the battery are always exposed. Turned off, a control disappears at the
-      next restart, and its automations with it.
-    </p>
-    <div id="tb-controls"></div>
   </div>
 </div>
 

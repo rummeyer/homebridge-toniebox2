@@ -7,7 +7,7 @@
     "type": "object",
     "properties": {
       "username": {
-        "title": "tonies account (email)",
+        "title": "Email",
         "type": "string",
         "required": true
       },
