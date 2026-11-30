@@ -15,7 +15,9 @@ Node only strips types, so the sources use no TypeScript-only syntax such as
 parameter properties in the modules the tests load.
 
 The tests need no Toniebox and no tonies account: the cloud's MQTT broker and
-API are faked, and the accessory runs against the real HAP library.
+API are faked, and the accessory and the platform run against the real HAP
+library. `node --test --experimental-test-coverage test/*.test.ts` shows what
+they reach.
 
 ## Working against a real box
 

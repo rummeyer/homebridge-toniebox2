@@ -31,9 +31,9 @@ interface Binding {
  *   last chapter; set, it jumps there;
  * - switches for next and previous chapter and for starting over, which turn
  *   back off on their own; switches for the sleep timer and the wake-up alarm;
- * - sensors for the figure and for being online;
+ * - sensors for the tonie on the box and for being online;
  * - the battery.
- * Volume, play, figure and battery are always there; the rest as the settings
+ * Volume, play, the Tonie sensor and battery are always there; the rest as the settings
  * say. While the box is offline the last known values are shown — the
  * accessory stays responsive, and the sensor Online says that the box sleeps.
  */
@@ -89,7 +89,7 @@ export class BoxAccessory {
       this.bind(alarmSwitch, Characteristic.On, (s) => s.alarm, false, (v) => box.setAlarm(Boolean(v), alarm));
     }
 
-    // A figure on the box: a trigger for automations.
+    // A tonie on the box: a trigger for automations. Once called Figure.
     const figure = this.service(Service.OccupancySensor, 'Tonie', 'figure', 'Figure');
     this.bind(figure, OccupancyDetected, (s) => occupied(s.figure), OccupancyDetected.OCCUPANCY_NOT_DETECTED);
 

@@ -106,7 +106,7 @@ export function wireTopic(wireId: string, topic: string): string {
   return `${APP_PREFIX}${topic.slice(0, slash)}/${wireId}${topic.slice(slash)}`;
 }
 
-/** The topic for a box ID as configured, normalized. */
+/** The topic for a box ID in any spelling, normalized. */
 export function boxTopic(boxId: string, topic: string): string {
   return wireTopic(normalizeBoxId(boxId), topic);
 }

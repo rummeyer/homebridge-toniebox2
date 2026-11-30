@@ -1,7 +1,7 @@
 import type { Alarm } from './topics.ts';
 import { ALARM_TONES } from './topics.ts';
 
-/** The controls each box can leave out; play, volume, figure and battery it always has. */
+/** The controls each box can leave out; play, volume, the Tonie sensor and battery it always has. */
 export interface Controls {
   /** The light Chapter: how far the story is, and jumping to a chapter. */
   chapterLight: boolean;

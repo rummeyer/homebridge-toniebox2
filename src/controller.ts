@@ -110,49 +110,39 @@ export class BoxController {
     this.onChange = onChange;
   }
 
-  /** Takes a change the box reported. */
+  /** Takes a change the box reported — or one a command made — and passes the state on. */
   apply(change: BoxState): void {
-    const wasOffline = this.state.online === false;
+    const woke = this.state.online === false && change.online === true;
     if (change.volume !== undefined && change.volumeLevel !== undefined) {
       this.scale.learn(change.volumeLevel, change.volume);
+    }
+    if (change.volume !== undefined && change.volume > 0) {
+      this.lastVolume = change.volume;
     }
     Object.assign(this.state, change);
     // The timer runs, and what for is not said: as it was known, else a sleep timer.
     if (change.timer === true && change.alarm === undefined && change.sleepTimer === undefined && !this.state.alarm) {
       this.state.sleepTimer = true;
     }
+    if (change.timer === false && this.pendingAlarm === undefined) {
+      this.alarmOnBox = false;
+    }
     // An offline box sleeps: it plays nothing until it is woken at its ear.
     if (change.online === false) {
       this.state.playing = false;
     }
-    // Back online: a volume set meanwhile goes to the box, rather than the
-    // box's own taking its place.
-    if (wasOffline && change.online === true && this.pendingLevel !== undefined) {
-      const level = this.pendingLevel;
-      this.pendingLevel = undefined;
-      this.client.send(this.id, volumeCommand(level)).catch(() => {
-        this.pendingLevel ??= level;
-      });
-    }
-    if (this.pendingAlarm !== undefined) {
-      // A pending alarm shows as it will be, whatever the box says meanwhile.
-      this.state.alarm = this.pendingAlarm.on;
-      if (this.pendingAlarm.on) {
-        this.state.sleepTimer = false;
-      }
-      if (wasOffline && change.online === true) {
-        this.flushAlarm().catch(() => {});
-      }
-    } else if (change.timer === false) {
-      this.alarmOnBox = false;
-    }
-    if (change.volumeLevel !== undefined && this.pendingLevel !== undefined) {
-      // The box's own volume while one waits to be sent: HomeKit keeps showing the wanted one.
+    // What waits to be sent shows as it will be, whatever the box says meanwhile.
+    if (this.pendingLevel !== undefined) {
       this.state.volume = this.scale.percentOf(this.pendingLevel);
       this.state.volumeLevel = this.pendingLevel;
     }
-    if (change.volume !== undefined && change.volume > 0) {
-      this.lastVolume = change.volume;
+    if (this.pendingAlarm !== undefined) {
+      this.state.alarm = this.pendingAlarm.on;
+      this.state.sleepTimer &&= !this.pendingAlarm.on;
+    }
+    if (woke) {
+      this.flushVolume().catch(() => {});
+      this.flushAlarm().catch(() => {});
     }
     this.onChange(this.state);
   }
@@ -162,17 +152,34 @@ export class BoxController {
     this.apply({ playing });
   }
 
+  /** Sets the volume to the step nearest a percentage; while the box sleeps, once it wakes. */
   async setVolume(percent: number): Promise<void> {
-    const volume = clampPercent(percent);
-    const level = this.scale.levelFor(volume);
-    if (this.state.online === false) {
-      this.pendingLevel = level;
-    } else {
+    const level = this.scale.levelFor(clampPercent(percent));
+    this.pendingLevel = level;
+    try {
+      await this.flushVolume();
+    } catch (error) {
+      // Not sent though the box was there: nothing waits, the state stays.
       this.pendingLevel = undefined;
-      await this.client.send(this.id, volumeCommand(level));
+      throw error;
     }
     // Shown as the step it became, until the box confirms.
     this.apply({ volume: this.scale.percentOf(level), volumeLevel: level });
+  }
+
+  /**
+   * Gives the box the volume waiting to be sent — not while it sleeps; then
+   * once it wakes, rather than the box's own taking its place.
+   */
+  private async flushVolume(): Promise<void> {
+    const level = this.pendingLevel;
+    if (level === undefined || this.state.online === false) {
+      return;
+    }
+    await this.client.send(this.id, volumeCommand(level));
+    if (this.pendingLevel === level) {
+      this.pendingLevel = undefined;
+    }
   }
 
   /** Volume as on/off, for a light's On: off is silence, on is the last volume. */
@@ -194,7 +201,6 @@ export class BoxController {
     this.apply({ chapter });
   }
 
-  /** Starts the sleep timer for the length set in the tonies app, or stops it. */
   /** Starts the sleep timer — in place of an alarm set — or stops it; an alarm it leaves. */
   async setSleepTimer(on: boolean): Promise<void> {
     if (!on && this.state.alarm) {

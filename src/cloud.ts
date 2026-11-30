@@ -18,7 +18,7 @@ export const API_URL = 'https://api.tonie.cloud/v2';
 /** Where the boxes are listed: the same API under two names, tried in turn. */
 export const API_URLS = [API_URL, 'https://api.prod.tcs.toys/v2'];
 
-/** Picks name and MAC from a box the cloud listed; the field names are guessed. */
+/** Picks name and MAC from a box the cloud listed: `macAddress`, or another field named so. */
 export function cloudBox(raw: Record<string, unknown>): CloudBox | undefined {
   const key =
     Object.keys(raw).find((k) => /^mac/i.test(k) && typeof raw[k] === 'string') ??
@@ -58,7 +58,7 @@ export interface CloudOptions {
 
 /**
  * The tonies cloud over MQTT 5: signs in with the account's user ID and access
- * token, subscribes to every configured box, turns state messages into
+ * token, subscribes to every box of the account, turns state messages into
  * BoxState and publishes commands. Reconnects with a growing pause, with a
  * fresh token each time, and stops for good when the login is refused.
  */
@@ -76,7 +76,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   private readonly logged = new Set<string>();
   private readonly options: CloudOptions;
   private boxIds: string[];
-  /** Configured ID (normalized) → the ID as the cloud writes it. */
+  /** A box's ID (normalized) → the ID as the cloud writes it. */
   private readonly wireIds = new Map<string, string>();
   private discovered = false;
 
@@ -198,7 +198,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
 
   /**
    * Lists the account's boxes once, to take each MAC as the cloud writes it,
-   * and says which boxes there are. A failure leaves the IDs as configured.
+   * and says which boxes there are. A failure leaves the boxes known from before.
    */
   private async discover(token: string): Promise<void> {
     try {

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { BoxController, chapterAt, chapterPercent, clampPercent, MAX_ALARM_S, VolumeScale } from '../src/controller.ts';
+import { UnavailableClient } from '../src/client.ts';
+import { volumeCommand } from '../src/topics.ts';
 import { FakeClient } from './fake-client.ts';
 
 test('percentages are clamped and rounded', () => {
@@ -48,6 +50,8 @@ test('a failed command leaves the state as it was', async () => {
   client.fail = true;
   await assert.rejects(box.setVolume(80));
   assert.equal(box.state.volume, 20);
+  box.apply({ volume: 30, volumeLevel: 5 });
+  assert.equal(box.state.volume, 30, 'nothing failed waits to override the box');
 });
 
 test('reported changes reach the listener', () => {
@@ -237,4 +241,14 @@ test('an alarm too far ahead for the box waits until it is near enough', async (
   const payload = client.sent[0].command.payload as { duration: number };
   assert.ok(payload.duration <= MAX_ALARM_S);
   box.close();
+});
+
+test('without an account, commands fail and say so once', async () => {
+  const said: string[] = [];
+  const client = new UnavailableClient((m) => said.push(m));
+  await client.connect();
+  await assert.rejects(client.send('b1', volumeCommand(3)));
+  await assert.rejects(client.send('b1', volumeCommand(4)));
+  await client.close();
+  assert.equal(said.length, 2, 'once for connecting, once for the commands');
 });

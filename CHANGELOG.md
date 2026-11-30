@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Code tidied: a volume and an alarm waiting for a sleeping box are sent the
+  same way; the platform is tested too.
+
+### Fixed
+
+- A volume that failed to send no longer kept showing over the box's own.
+- Without an account, accessories from before were removed but still set up.
+
 ## [1.1.0] - 2026-11-30
 
 The wake-up alarm, and what a day with a real box showed: chapters counted

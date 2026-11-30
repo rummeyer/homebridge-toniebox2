@@ -21,7 +21,7 @@ export interface BoxState {
   contentId?: number;
   /** The tonie on the box, as the box reports it. */
   tonie?: string;
-  /** A figure stands on the box. */
+  /** A tonie stands on the box. */
   figure?: boolean;
   /** The sleep timer runs — not for an alarm. */
   sleepTimer?: boolean;
@@ -66,8 +66,8 @@ export interface TonieClient extends EventEmitter<ClientEvents> {
 }
 
 /**
- * Stands in for the cloud connection until it is implemented: it never
- * connects, and says so once instead of failing on every command.
+ * Stands in for the cloud connection while no account is set: it never
+ * connects, and says so once instead of on every command.
  */
 export class UnavailableClient extends EventEmitter<ClientEvents> implements TonieClient {
   private warned = false;

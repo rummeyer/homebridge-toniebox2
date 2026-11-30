@@ -19,22 +19,35 @@ import { TrackCatalogue } from './tracks.ts';
 export const BOXES_FILE = 'toniebox2-boxes.json';
 
 /** How long without a connection before the boxes count as offline. */
-const OFFLINE_AFTER_MS = 30_000;
+export const OFFLINE_AFTER_MS = 30_000;
+
+/** Where the chapters of a content come from; the tonies catalogue, or a stand-in in the tests. */
+export interface ChapterSource {
+  chapters(audioId: number): Promise<number | undefined>;
+}
+
+/** What the platform works with, given in the tests instead of the tonies cloud. */
+export interface PlatformParts {
+  client?: TonieClient;
+  catalogue?: ChapterSource;
+}
 
 export class Toniebox2Platform implements DynamicPlatformPlugin {
+  private readonly log: Logging;
+  private readonly api: API;
   private readonly config: PlatformConfig;
   private readonly cached = new Map<string, PlatformAccessory>();
   private readonly boxes = new Map<string, BoxController>();
   private readonly client: TonieClient;
-  private readonly catalogue: TrackCatalogue;
+  private readonly catalogue: ChapterSource;
 
-  constructor(
-    private readonly log: Logging,
-    raw: HbConfig,
-    private readonly api: API,
-  ) {
+  constructor(log: Logging, raw: HbConfig, api: API, parts: PlatformParts = {}) {
+    this.log = log;
+    this.api = api;
     this.config = parseConfig(raw);
-    if (this.config.username && this.config.password) {
+    if (parts.client) {
+      this.client = parts.client;
+    } else if (this.hasAccount()) {
       const auth = new TonieAuth({
         username: this.config.username,
         password: this.config.password,
@@ -51,10 +64,12 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       this.client = new UnavailableClient((message) => log.warn(message));
     }
 
-    this.catalogue = new TrackCatalogue({
-      file: join(api.user.storagePath(), 'toniebox2-tracks.json'),
-      warn: (message) => log.warn(message),
-    });
+    this.catalogue =
+      parts.catalogue ??
+      new TrackCatalogue({
+        file: join(api.user.storagePath(), 'toniebox2-tracks.json'),
+        warn: (message) => log.warn(message),
+      });
     this.client.on('state', (boxId, change) => {
       const box = this.boxes.get(boxId);
       if (!box) {
@@ -102,7 +117,16 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     });
 
     api.on('didFinishLaunching', () => this.start());
-    api.on('shutdown', () => void this.client.close());
+    api.on('shutdown', () => {
+      for (const box of this.boxes.values()) {
+        box.close();
+      }
+      void this.client.close();
+    });
+  }
+
+  private hasAccount(): boolean {
+    return Boolean(this.config.username && this.config.password);
   }
 
   /** Homebridge hands back accessories restored from its cache. */
@@ -131,15 +155,17 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
 
   /** Boxes known from before work at once, before the account is asked. */
   private start(): void {
-    if (!this.config.username || !this.config.password) {
+    if (!this.hasAccount()) {
+      // Without an account there are no boxes: those from before go.
       const stale = [...this.cached.values()];
       if (stale.length) {
         this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
+        this.cached.clear();
       }
     }
     for (const accessory of this.cached.values()) {
       const boxId = typeof accessory.context.boxId === 'string' ? accessory.context.boxId : '';
-      if (boxId && this.config.username) {
+      if (boxId) {
         this.attach(accessory, boxId);
       }
     }
