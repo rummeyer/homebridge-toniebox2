@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.3] - 2026-11-30
 
 ### Fixed
 
@@ -132,6 +132,7 @@ cloud as the tonies app talks to it.
   over once it stands. Reconnects with a growing pause; a box counts as offline
   only after 30 seconds without a connection.
 
+[1.1.3]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.1.3
 [1.1.2]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.1.2
 [1.1.1]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.1.1
 [1.1.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.1.0
