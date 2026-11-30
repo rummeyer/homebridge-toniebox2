@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.0] - 2026-11-30
 
 The first release: the Toniebox 2 in the Apple Home app, through the tonies
 cloud as the tonies app talks to it.
@@ -43,3 +43,5 @@ cloud as the tonies app talks to it.
   before its five-minute token runs out with no break — a new connection takes
   over once it stands. Reconnects with a growing pause; a box counts as offline
   only after 30 seconds without a connection.
+
+[0.1.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v0.1.0

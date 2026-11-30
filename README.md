@@ -10,6 +10,9 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/homebridge-toniebox2"><img src="https://img.shields.io/npm/v/homebridge-toniebox2?label=npm" alt="npm"></a>
+  <a href="https://www.npmjs.com/package/homebridge-toniebox2"><img src="https://img.shields.io/npm/dt/homebridge-toniebox2" alt="Downloads"></a>
+  <a href="https://github.com/rummeyer/homebridge-toniebox2/actions/workflows/build.yml"><img src="https://github.com/rummeyer/homebridge-toniebox2/actions/workflows/build.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/rummeyer/homebridge-toniebox2/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="Licence"></a>
   <img src="https://img.shields.io/badge/homebridge-%E2%89%A5%202.0.0-purple" alt="Homebridge 2.0.0+">
   <img src="https://img.shields.io/badge/node-22%20%7C%2024%20%7C%2026-green" alt="Node 22, 24 or 26">
@@ -365,7 +368,8 @@ npm test
 ```
 
 Node runs the TypeScript sources directly in the tests; `npm run build`
-writes `dist/` for Homebridge.
+writes `dist/` for Homebridge. See [CONTRIBUTING.md](CONTRIBUTING.md) for
+trying a change on a real box and for releasing.
 
 ## Support
 
