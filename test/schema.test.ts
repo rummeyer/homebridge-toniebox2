@@ -44,3 +44,12 @@ test('the settings page never deletes a setting: Homebridge would keep it', () =
   const page = readFileSync(new URL('../homebridge-ui/public/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /delete config/);
 });
+
+test('the schema passes the Homebridge verification checks', () => {
+  const schema = JSON.parse(readFileSync(new URL('../config.schema.json', import.meta.url), 'utf8'));
+  assert.equal(schema.schema.type, 'object');
+  assert.ok(schema.schema.properties.name, 'a name property');
+  assert.deepEqual(schema.schema.required, ['username', 'password']);
+  const booleanRequired = JSON.stringify(schema).match(/"required":\s*(true|false)/);
+  assert.equal(booleanRequired, null, '"required" only as a list at the object level');
+});

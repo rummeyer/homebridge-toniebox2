@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `config.schema.json` as Homebridge's verification checks it: the account's
+  fields required by a list at the object level, not `"required": true` on
+  each, and a `name` property again — default *Toniebox 2*, not shown on the
+  settings page.
+
 ## [1.1.2] - 2026-11-30
 
 ### Fixed
