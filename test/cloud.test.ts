@@ -143,7 +143,12 @@ test('without the box list the IDs stay as configured', async () => {
 test('shortly before the token runs out, a new connection takes over without a gap', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   let n = 0;
-  const { cloud, made } = setup(async () => `tok${++n}`, api, () => Date.now() + 300_000);
+  let expiry = 0;
+  const token = async () => {
+    expiry = Date.now() + 300_000;
+    return `tok${++n}`;
+  };
+  const { cloud, made } = setup(token, api, () => expiry);
   const events: string[] = [];
   cloud.on('connected', () => events.push('connected'));
   cloud.on('disconnected', () => events.push('disconnected'));
@@ -219,5 +224,20 @@ test('settings that differ are sent to the box, the rest left alone', async () =
   await cloud.connect();
   assert.deepEqual(calls, [{ url: 'https://api.tonie.cloud/v2/households/h1/tonieboxes/x', method: 'PATCH', body: { maxVolume: 80 } }]);
   assert.ok(infos.includes('Settings for Kids Room: maxVolume 100 → 80.'));
+  await cloud.close();
+});
+
+test('no new connection with a token that is not fresh', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const expiry = Date.now() + 300_000;
+  const { cloud, made } = setup(async () => 'same', api, () => expiry);
+  await cloud.connect();
+  made[0].client.connected = true;
+  made[0].client.emit('connect');
+  t.mock.timers.tick(300_000 - 90_000);
+  await new Promise((r) => setImmediate(r));
+  t.mock.timers.tick(10_000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(made.length, 1, 'the connection stands until the token is renewed');
   await cloud.close();
 });

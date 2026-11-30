@@ -348,7 +348,14 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
       return;
     }
     try {
+      const before = this.options.expires?.();
       const token = await this.options.token();
+      if (before !== undefined && this.options.expires?.() === before) {
+        // Not a fresh token: a new connection would end as soon as this one.
+        this.options.log.debug('The token is not renewed yet; trying again in a while.');
+        this.scheduleRenewal();
+        return;
+      }
       this.options.log.debug('Renewing the connection with a fresh token.');
       this.open(token);
     } catch (error) {

@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { LoginRefused, TonieAuth, tokensFrom } from '../src/auth.ts';
+import { LoginRefused, MARGIN_MS, TonieAuth, tokensFrom } from '../src/auth.ts';
+import { RENEW_BEFORE_MS } from '../src/cloud.ts';
 
 /** A login server that answers from a list and records the grants asked for. */
 function server(answers: { status: number; body?: Record<string, unknown> }[]) {
@@ -36,9 +37,9 @@ test('signs in once, then uses the token until shortly before it runs out, then 
   const { grants, fetchFn } = server([ok('a1'), ok('a2')]);
   const auth = new TonieAuth({ username: 'u', password: 'p', fetch: fetchFn, now: () => now });
   assert.equal(await auth.token(), 'a1');
-  now = 200_000;
+  now = 150_000;
   assert.equal(await auth.token(), 'a1');
-  now = 250_000;
+  now = 200_000;
   assert.equal(await auth.token(), 'a2');
   assert.deepEqual(grants, ['password', 'refresh_token']);
 });
@@ -77,4 +78,8 @@ test('the refresh token is kept for the owner only and used after a restart', as
   const third = server([ok('a3')]);
   await new TonieAuth({ username: 'u', password: 'p', file, fetch: third.fetchFn }).token();
   assert.deepEqual(third.grants, ['password'], "another account's token is not used");
+});
+
+test('a token is renewed before the connection renews with it', () => {
+  assert.ok(MARGIN_MS > RENEW_BEFORE_MS);
 });

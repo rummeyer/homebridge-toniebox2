@@ -251,7 +251,7 @@ plugin sees the app's command, which says it is one.
 A box that sleeps — and it does, on its charger too — cannot be reached: the
 alarm switched on then is set the moment the box wakes, for its next alarm
 time as of then. An evening automation thus sets it as soon as the box is
-used at bedtime. Once set, the box rings by its own clock, asleep or not.
+used at bedtime. Once set, the box stays awake until the alarm and rings by its own clock.
 
 The box takes an alarm at most 18 hours ahead — it counts the seconds in 16
 bits, and more wrap round. One further away, the plugin keeps until it is

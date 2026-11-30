@@ -19,6 +19,10 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The connection renewed four times instead of once** every five minutes:
+  the token was renewed later than the connection, which reconnected with the
+  old token every 10 seconds until a fresh one came. Only one sign-in each
+  time, as before — but three needless connections.
 - **Chapters one off**: the box counts them from 0, the app from 1. The
   *Chapter* light showed 0 % for the first chapter and one chapter short
   after it, and a jump landed one chapter later than asked.

@@ -6,8 +6,12 @@ import { writeJsonFile } from './files.ts';
 export const TOKEN_URL = 'https://login.tonies.com/auth/realms/tonies/protocol/openid-connect/token';
 const CLIENT_ID = 'my-tonies';
 
-/** Renew this long before the access token runs out. */
-const MARGIN_MS = 60_000;
+/**
+ * Renew this long before the access token runs out: more than the cloud
+ * connection's RENEW_BEFORE_MS, so that the token it renews with is a fresh
+ * one. With less, it renewed with the old token, again every 10 seconds.
+ */
+export const MARGIN_MS = 120_000;
 
 export interface Tokens {
   access: string;
