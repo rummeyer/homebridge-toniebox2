@@ -8,7 +8,7 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **A settings page of its own**, in two tabs: *General* — the account, and
+- **A settings page of its own**, in two tabs: *Settings* — the account, and
   what to expose to HomeKit — and *Box settings*, each beside the value the box
   has in the app.
 - **Box settings** in the plugin's settings: the highest volume on speaker and

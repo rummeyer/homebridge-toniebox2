@@ -169,7 +169,7 @@ at the next restart; one no longer in it is removed.
 
 *Volume*, *Playback*, *Figure* and the battery are always there; the
 other controls each box has unless switched off — the *Expose …* boxes on the
-settings page's *General* tab.
+settings page's *Settings* tab.
 A control switched off disappears at the next restart, and its automations with it.
 
 ### Box settings
