@@ -1,4 +1,6 @@
-import { chmod, readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+
+import { writeJsonFile } from './files.ts';
 
 /** The tonies account login (OpenID Connect), as documented by tonie-api. */
 export const TOKEN_URL = 'https://login.tonies.com/auth/realms/tonies/protocol/openid-connect/token';
@@ -122,9 +124,6 @@ export class TonieAuth {
     if (!this.file || !this.tokens?.refresh) {
       return;
     }
-    const tmp = `${this.file}.tmp`;
-    await writeFile(tmp, JSON.stringify({ username: this.username, refresh: this.tokens.refresh }), { mode: 0o600 });
-    await chmod(tmp, 0o600);
-    await rename(tmp, this.file);
+    await writeJsonFile(this.file, { username: this.username, refresh: this.tokens.refresh }, 0o600);
   }
 }

@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import * as hap from '@homebridge/hap-nodejs';
+import type { API, PlatformAccessory } from 'homebridge';
+
+import { BoxAccessory } from '../src/accessory.ts';
+import { BoxController } from '../src/controller.ts';
+import { FakeClient } from './fake-client.ts';
+
+const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, onlineSensor: true };
+const api = { hap } as unknown as API;
+const { Characteristic, Service } = hap;
+
+function setup(controls = ALL) {
+  const client = new FakeClient();
+  const accessory = new hap.Accessory('Kids Room', hap.uuid.generate('test')) as unknown as PlatformAccessory;
+  let view: BoxAccessory | undefined;
+  const box = new BoxController('6C1DEB001122', client, (state) => view?.update(state));
+  view = new BoxAccessory(api, accessory, box, controls);
+  return { client, accessory, box };
+}
+
+const get = (accessory: PlatformAccessory, subtype: string, type: typeof hap.Service, c: typeof hap.Characteristic) =>
+  accessory.getServiceById(type as never, subtype)!.getCharacteristic(c as never).value;
+
+test('every control is there by default, none of the optional ones when left out', () => {
+  const subtypes = (a: PlatformAccessory) => a.services.map((s) => s.subtype).filter(Boolean).sort();
+  assert.deepEqual(subtypes(setup().accessory), ['chapter', 'figure', 'next', 'online', 'playing', 'previous', 'restart', 'sleep-timer', 'volume']);
+  const none = { chapterLight: false, skipButtons: false, restartButton: false, sleepTimer: false, onlineSensor: false };
+  assert.deepEqual(subtypes(setup(none).accessory), ['figure', 'playing', 'volume']);
+});
+
+test("the box's state reaches HomeKit", () => {
+  const { accessory, box } = setup();
+  box.apply({ volume: 40, playing: true, figure: true, chapter: 7, chapters: 14, battery: 15, charging: false });
+  assert.equal(get(accessory, 'volume', Service.Lightbulb, Characteristic.Brightness), 40);
+  assert.equal(get(accessory, 'volume', Service.Lightbulb, Characteristic.On), true);
+  assert.equal(get(accessory, 'playing', Service.Switch, Characteristic.On), true);
+  assert.equal(get(accessory, 'chapter', Service.Lightbulb, Characteristic.Brightness), 50);
+  assert.equal(get(accessory, 'figure', Service.OccupancySensor, Characteristic.OccupancyDetected), 1);
+  const battery = accessory.getService(Service.Battery as never)!;
+  assert.equal(battery.getCharacteristic(Characteristic.BatteryLevel as never).value, 15);
+  assert.equal(battery.getCharacteristic(Characteristic.StatusLowBattery as never).value, 1);
+  box.apply({ online: false });
+  assert.equal(get(accessory, 'online', Service.OccupancySensor, Characteristic.OccupancyDetected), 0);
+  assert.equal(get(accessory, 'playing', Service.Switch, Characteristic.On), false, 'an offline box plays nothing');
+});
+
+test('HomeKit sets the volume and the playback', async () => {
+  const { accessory, client } = setup();
+  const service = (subtype: string, type: typeof hap.Service) => accessory.getServiceById(type as never, subtype)!;
+  await service('volume', Service.Lightbulb).getCharacteristic(Characteristic.Brightness as never).handleSetRequest(50);
+  await service('playing', Service.Switch).getCharacteristic(Characteristic.On as never).handleSetRequest(false);
+  assert.deepEqual(
+    client.sent.map((s) => s.command),
+    [
+      { topic: 'toniebox/app-control/volume', payload: { level: 10 } },
+      { topic: 'toniebox/app-control/playback', payload: { action: 'pause' } },
+    ],
+  );
+});

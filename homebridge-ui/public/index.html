@@ -18,6 +18,7 @@
   .tb-row .form-check { margin: 0; }
   .tb-row .tb-value { text-align: right; font-variant-numeric: tabular-nums; }
   .tb-row .tb-app { grid-column: 1 / -1; padding-left: 1.6rem; }
+  .tb-row .tb-app.tb-flush { padding-left: 0; }
   .tb-row input[type=range]:disabled { opacity: .35; }
   .tb-group { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
               opacity: .75; margin: 1.25rem 0 .25rem; }
@@ -220,7 +221,7 @@
         element('label', { htmlFor: 'tb-sleepTimerMinutes', textContent: 'Length' }),
         select,
         element('span'),
-        element('div', { className: 'tb-app tb-hint', textContent: 'How long the Sleep Timer switch runs; the plugin’s own, not set on the box' }),
+        element('div', { className: 'tb-app tb-hint tb-flush', textContent: 'How long the Sleep Timer switch runs; the plugin’s own, not set on the box' }),
       ]),
     );
 

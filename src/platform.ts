@@ -1,17 +1,16 @@
 import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig as HbConfig } from 'homebridge';
 
-import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BoxAccessory } from './accessory.ts';
 import { TonieAuth } from './auth.ts';
 import { CloudClient } from './cloud.ts';
-import type { TonieClient } from './client.ts';
+import type { CloudBox, TonieClient } from './client.ts';
 import { UnavailableClient } from './client.ts';
 import { parseConfig } from './config.ts';
 import type { PlatformConfig } from './config.ts';
-import type { CloudBox } from './client.ts';
 import { BoxController } from './controller.ts';
+import { writeJsonFile } from './files.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
 import { normalizeBoxId } from './topics.ts';
 import { TrackCatalogue } from './tracks.ts';
@@ -182,9 +181,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
   private async noteBoxes(boxes: CloudBox[]): Promise<void> {
     const file = join(this.api.user.storagePath(), BOXES_FILE);
     try {
-      const data = boxes.map((box) => ({ name: box.name, settings: box.settings ?? {} }));
-      await writeFile(`${file}.tmp`, JSON.stringify(data, null, 2));
-      await rename(`${file}.tmp`, file);
+      await writeJsonFile(file, boxes.map((box) => ({ name: box.name, settings: box.settings ?? {} })));
     } catch (error) {
       this.log.debug(`Could not note the boxes: ${error}`);
     }

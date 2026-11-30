@@ -8,6 +8,7 @@ import { LoginRefused } from './auth.ts';
 import type { BoxSettings } from './config.ts';
 import { currentSettings, settingsPatch } from './config.ts';
 import type { BoxState, ClientEvents, CloudBox, TonieClient } from './client.ts';
+import { errorMessage } from './client.ts';
 import { parseState } from './state.ts';
 import type { Command } from './topics.ts';
 import { normalizeBoxId, parseTopic, wireSubscription, wireTopic } from './topics.ts';
@@ -107,7 +108,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
         this.closed = true;
         return;
       }
-      this.options.log.warn(`Could not connect: ${error instanceof Error ? error.message : error}`);
+      this.options.log.warn(`Could not connect: ${errorMessage(error)}`);
       this.retry();
     }
   }
@@ -141,7 +142,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
         const token = await this.options.token();
         const chapters = new Map<string, number>();
         for (const household of this.households) {
-          const list = await this.getJson(`households/${encodeURIComponent(household)}/creativetonies`, token);
+          const list = await this.api(`households/${encodeURIComponent(household)}/creativetonies`, token);
           for (const ct of Array.isArray(list) ? list : []) {
             const count =
               typeof ct?.chaptersPresent === 'number'
@@ -156,7 +157,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
         }
         this.creative = { at: Date.now(), chapters };
       } catch (error) {
-        this.options.log.warn(`Could not list the Creative-Tonies: ${error instanceof Error ? error.message : error}`);
+        this.options.log.warn(`Could not list the Creative-Tonies: ${errorMessage(error)}`);
         return undefined;
       }
     }
@@ -168,16 +169,25 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     return this.wireIds.get(id) ?? id;
   }
 
-  private async getJson(path: string, token: string): Promise<unknown> {
-    let last = 0;
+  /**
+   * Asks the tonies API, under the second of its names when the first does not
+   * know the path. Answers its JSON; a failure says the status and the start
+   * of the answer.
+   */
+  private async api(path: string, token: string, method = 'GET', body?: unknown): Promise<unknown> {
+    let last = '';
     for (const base of API_URLS) {
       const response = await (this.options.fetch ?? fetch)(`${base}/${path}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        method,
+        headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
       if (response.ok) {
-        return response.json();
+        const text = await response.text();
+        return text ? JSON.parse(text) : undefined;
       }
-      last = response.status;
+      const text = (await response.text().catch(() => '')).slice(0, 200);
+      last = `${response.status}${text ? ` ${text}` : ''}`;
       if (response.status !== 404) {
         break;
       }
@@ -185,13 +195,14 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     throw new Error(`${path} answered ${last}`);
   }
 
+
   /**
    * Lists the account's boxes once, to take each MAC as the cloud writes it,
    * and says which boxes there are. A failure leaves the IDs as configured.
    */
   private async discover(token: string): Promise<void> {
     try {
-      const households = (await this.getJson('households', token)) as { id?: string }[];
+      const households = (await this.api('households', token)) as { id?: string }[];
       const found: CloudBox[] = [];
       this.households = [];
       for (const household of Array.isArray(households) ? households : []) {
@@ -199,7 +210,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
           continue;
         }
         this.households.push(household.id);
-        const boxes = await this.getJson(`households/${encodeURIComponent(household.id)}/tonieboxes`, token);
+        const boxes = await this.api(`households/${encodeURIComponent(household.id)}/tonieboxes`, token);
         for (const raw of Array.isArray(boxes) ? boxes : []) {
           const box = cloudBox(raw as Record<string, unknown>);
           if (box) {
@@ -220,7 +231,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
       this.boxIds = found.map((b) => normalizeBoxId(b.mac));
       this.emit('boxes', found);
     } catch (error) {
-      this.options.log.warn(`Could not list the boxes: ${error instanceof Error ? error.message : error}`);
+      this.options.log.warn(`Could not list the boxes: ${errorMessage(error)}`);
     }
   }
 
@@ -234,44 +245,19 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     }
     const changes = keys.map((k) => `${k} ${String(record[k])} → ${patch[k]}`).join(', ');
     try {
-      await this.sendJson('PATCH', `households/${encodeURIComponent(household)}/tonieboxes/${encodeURIComponent(record.id)}`, patch, token);
+      await this.api(`households/${encodeURIComponent(household)}/tonieboxes/${encodeURIComponent(record.id)}`, token, 'PATCH', patch);
       this.options.log.info(`Settings for ${name}: ${changes}.`);
       return { ...current, ...patch };
     } catch (error) {
-      this.options.log.warn(`Could not change the settings for ${name} (${changes}): ${error instanceof Error ? error.message : error}`);
+      this.options.log.warn(`Could not change the settings for ${name} (${changes}): ${errorMessage(error)}`);
       return current;
     }
   }
 
-  private async sendJson(method: string, path: string, body: unknown, token: string): Promise<void> {
-    let last = '';
-    for (const base of API_URLS) {
-      const response = await (this.options.fetch ?? fetch)(`${base}/${path}`, {
-        method,
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (response.ok) {
-        return;
-      }
-      const text = (await response.text().catch(() => '')).slice(0, 200);
-      last = `${response.status}${text ? ` ${text}` : ''}`;
-      if (response.status !== 404) {
-        break;
-      }
-    }
-    throw new Error(`${path} answered ${last}`);
-  }
 
   private async fetchUserId(token: string): Promise<string> {
-    const response = await (this.options.fetch ?? fetch)(`${API_URL}/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) {
-      throw new Error(`account request answered ${response.status}`);
-    }
-    const me = (await response.json()) as { uuid?: string; id?: string };
-    const id = me.uuid ?? me.id;
+    const me = (await this.api('me', token)) as { uuid?: string; id?: string } | undefined;
+    const id = me?.uuid ?? me?.id;
     if (!id) {
       throw new Error('the account has no user ID');
     }
@@ -371,7 +357,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
         this.closed = true;
         return;
       }
-      this.options.log.warn(`Could not renew the token: ${error instanceof Error ? error.message : error}`);
+      this.options.log.warn(`Could not renew the token: ${errorMessage(error)}`);
       this.scheduleRenewal();
     }
   }

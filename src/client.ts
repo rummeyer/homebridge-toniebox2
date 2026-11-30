@@ -88,3 +88,8 @@ export class UnavailableClient extends EventEmitter<ClientEvents> implements Ton
     throw new Error('not connected');
   }
 }
+
+/** An error's message, or the thing thrown itself. */
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

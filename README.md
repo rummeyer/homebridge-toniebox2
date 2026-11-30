@@ -6,7 +6,7 @@
 <h1 align="center">homebridge-toniebox2</h1>
 
 <p align="center">
-  The <b>Toniebox 2</b> in the Apple Home app: its <b>volume</b>, <b>play and pause</b>, <b>how far the story is</b> and a jump to any chapter, and its <b>battery</b> &mdash; live, as the tonies app sees it.
+  The <b>Toniebox 2</b> in the Apple Home app: its <b>volume</b>, <b>play and pause</b>, <b>how far the story is</b> and a jump to any chapter, the <b>sleep timer</b>, the <b>figure</b> on it and its <b>battery</b> &mdash; live, as the tonies app sees it. And its <b>settings</b>: highest volumes, light ring, night light.
 </p>
 
 <p align="center">
@@ -22,11 +22,18 @@
 ---
 
 Sign in with your **tonies account**, and each of your Tonieboxen 2 — found
-in the account, nothing else to enter — becomes an accessory in HomeKit: a **light** whose brightness is the **volume**, a
-**light** whose brightness is **how far the story is** — slide it to jump to a
-chapter — a **switch** that plays and pauses, switches that **skip a chapter**
-or **start over**, and the **battery**. What the box does — a figure put on, the volume turned at its
-ears, the battery running low — shows in the Home app within a second.
+in the account, nothing else to enter — becomes an accessory in HomeKit: a
+**light** whose brightness is the **volume**, a **light** whose brightness is
+**how far the story is** — slide it to jump to a chapter — a **switch** that
+plays and pauses, switches that **skip a chapter**, **start over** or run the
+**sleep timer**, **sensors** for the figure on the box and for the box being
+online, and the **battery**. What the box does — a figure put on, the volume
+turned at its ears, the battery running low — shows in the Home app within a
+second.
+
+The plugin's own settings page sets what the tonies app sets: the **highest
+volume** on speaker and headphones, the **light ring**, and the same at
+**bedtime** with the **night light** — beside each, what the box has now.
 
 The plugin talks to the box the way the tonies app does: through the
 **tonies cloud**, which the box stays connected to. Nothing to install on the
@@ -37,10 +44,6 @@ box, nothing to open up.
 > the tonies cloud as the app does, with your own account; tonies may change
 > it at any time.
 
-> **Work in progress.** Reading the box — volume, playback, battery, online —
-> works. Setting the volume and play/pause are sent as the app sends them, and
-> are being tried out on a real box.
-
 ## Contents
 
 - [In the Home app](#in-the-home-app)
@@ -48,10 +51,12 @@ box, nothing to open up.
 - [Installation](#installation)
 - [Setting up](#setting-up)
 - [Settings](#settings)
+  - [Box settings](#box-settings)
 - [How it works](#how-it-works)
 - [Your account](#your-account)
 - [Troubleshooting](#troubleshooting)
 - [Protocol notes](#protocol-notes)
+- [Development](#development)
 - [Support](#support)
 - [Licence](#licence)
 
@@ -66,7 +71,7 @@ plugin never names them again.
 | **Light *Volume*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume |
 | **Light *Chapter*** | Its brightness is how far the story is: chapter 8 of 14 is 57 %, the last one 100 %. Slide it to jump to the chapter nearest; on and off play and pause |
 | **Switch *Playback*** | On while the box plays: a figure on it, not paused, not at its end. Off pauses, on plays |
-| **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set in the tonies app — 30 minutes by default — off stops it |
+| **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set under [Box settings](#box-settings) — else the box's own, 30 minutes — off stops it |
 | **Occupancy sensor *Figure*** | Occupied while a figure stands on the box |
 | **Occupancy sensor *Online*** | Occupied while the box is online, free while it is not |
 | **Switches *Next / Previous Chapter*, *Start Over*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
@@ -75,16 +80,17 @@ plugin never names them again.
 The volume is a light because the Home app has no volume control it shows for
 a speaker of this kind; a light's slider does the job, in automations too.
 
-The box keeps its own limits: the **highest volume** set in the tonies app,
-and the bedtime one, hold whatever HomeKit asks for.
+The box keeps its own limits: the **highest volume** — set in the tonies app
+or under [Box settings](#box-settings) — and the bedtime one, hold whatever
+HomeKit asks for.
 
 While a box is offline — asleep, out of Wi-Fi, its battery empty — it stays
 usable in the Home app with the values it last reported, *Playback* off;
 only the sensor **Online** turns free. A volume set meanwhile is sent once the
-box is back, instead of the box's own taking its place. A sleeping box cannot be woken from afar,
-not by the tonies app either: press an ear. A short break of the connection
-to the cloud, a minute's Wi-Fi hiccup, does not count: a box counts as offline
-only after 30 seconds without a connection.
+box is back, instead of the box's own taking its place. A sleeping box cannot
+be woken from afar, not by the tonies app either: press an ear. A short break
+of the connection to the cloud, a minute's Wi-Fi hiccup, does not count: a box
+counts as offline only after 30 seconds without a connection.
 
 ### Ideas for automations
 
@@ -117,11 +123,11 @@ app can start one from a sensor, never from a light or a switch.
 
 ## Installation
 
-Install it from the plugin's folder until it is on npm:
+In the Homebridge UI, under **Plugins**, search for `homebridge-toniebox2`
+and install it. Or on the command line:
 
 ```bash
-cd /var/lib/homebridge
-sudo -u homebridge npm install /path/to/homebridge-toniebox2
+sudo npm install -g homebridge-toniebox2
 ```
 
 Run it as a **child bridge**, so that a slow cloud never holds up the rest of
@@ -131,9 +137,10 @@ in config.json.
 ## Setting up
 
 **1. Your account.** Open the plugin's settings in the Homebridge UI and enter
-the **email and password** of your tonies account. They stay in Homebridge's
-config; the plugin signs in with them once, and from then on with a token (see
-[Your account](#your-account)).
+the **email and password** of your tonies account on the *Settings* tab. They
+stay in Homebridge's config; the plugin signs in with them once, and from then
+on with a token (see [Your account](#your-account)). Untick what you do not
+want in HomeKit, and save.
 
 **2. The Home app.** Restart the child bridge, and add it with its code or QR
 code from the Homebridge UI. The plugin finds the boxes in your account and
@@ -157,6 +164,20 @@ at the next restart; one no longer in it is removed.
 
 ## Settings
 
+The plugin has a settings page of its own in the Homebridge UI, in two tabs.
+
+**Settings** — your tonies account, and what each box shows in HomeKit:
+*Volume*, *Playback*, *Figure* and the battery always; the rest each with an
+*Expose …* box. A control turned off disappears at the next restart, and its
+automations with it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-dark.png">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-light.png" alt="The Settings tab: the tonies account with its email and password, and below it under HomeKit the boxes Expose the chapter light, Expose next and previous chapter, Expose start over, Expose the sleep timer and Expose the online sensor, each ticked, with a line on what it adds" width="760">
+</picture>
+
+In `config.json`:
+
 | Setting | Default | |
 |---|---|---|
 | `username` | none | Your tonies account's email |
@@ -167,18 +188,32 @@ at the next restart; one no longer in it is removed.
 | `sleepTimer` | `true` | The switch *Sleep Timer* |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 
-*Volume*, *Playback*, *Figure* and the battery are always there; the
-other controls each box has unless switched off — the *Expose …* boxes on the
-settings page's *Settings* tab.
-A control switched off disappears at the next restart, and its automations with it.
+Without an account there are no boxes, and the log says so.
 
 ### Box settings
 
-On the settings page's *Box settings* tab, the settings the tonies app makes,
-given to every box of the account at each start — each with what the box has
-in the app beside it. A setting left unticked stays as set in the app; one
-ticked wins over the app at the next restart. The log says what changed:
-`Settings for Kids Room: maxVolume 100 → 80.`
+The *Box settings* tab sets what the tonies app sets, for every box of the
+account: tick a setting and slide it. Beside each, what the box has in the app
+— as the plugin found it at its last start.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/box-settings-dark.png">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/box-settings-light.png" alt="The Box settings tab: under Everyday the maximum volume on speaker and on headphones and the light ring brightness, under Bedtime the maximum volumes and the night light brightness, each a tick box with a slider and its value, and below each what the box has in the app; the light ring ticked at 8 % while the app has 5 %; under Sleep Timer the length, 60 minutes" width="760">
+</picture>
+
+- A **ticked** setting is given to each box every time the plugin starts,
+  where the box has another value — so it wins over the app at the next
+  restart. The log says what changed: `Settings for Kids Room:
+  lightringBrightness 5 → 8.`
+- An **unticked** one stays as set in the tonies app; the plugin never
+  touches it.
+- A box that sleeps takes the new settings when it wakes: they are kept in
+  the tonies cloud.
+- The **Sleep Timer**'s length is the plugin's own: the box has no setting for
+  it, the length goes with each start of the timer. Left at *As the box*, the
+  box's own applies — 30 minutes.
+
+In `config.json`, a setting left out is one left unticked:
 
 | Setting | | |
 |---|---|---|
@@ -188,9 +223,7 @@ ticked wins over the app at the next restart. The log says what changed:
 | `bedtimeMaxVolume` | 0–100 % | At bedtime: the highest volume on the speaker |
 | `bedtimeMaxHeadphoneVolume` | 0–100 % | At bedtime: the highest volume on headphones |
 | `bedtimeLightringBrightness` | 0–100 % | At bedtime: the night light's brightness |
-| `sleepTimerMinutes` | 5, 15, 30, 45, 60 | How long the *Sleep Timer* switch runs; empty: the box's own default |
-
-Without an account there are no boxes, and the log says so.
+| `sleepTimerMinutes` | 5, 15, 30, 45, 60 | How long the *Sleep Timer* switch runs; left out: the box's own default |
 
 ## How it works
 
@@ -228,6 +261,13 @@ ID the box reports, and asked again when new recordings are put on it. A
 content found in neither shows its chapter light at 0 % and cannot be jumped
 in.
 
+**The settings.** The tonies API lists each box with its settings — the
+same percentages the app shows. At each start the plugin compares them with
+those ticked on the *Box settings* tab and sends only the ones that differ,
+as the app does; the cloud passes them on to the box. What it found is kept
+in `toniebox2-boxes.json` in Homebridge's storage folder, for the settings
+page to show: the page itself never signs in.
+
 **The volume.** The box counts its volume in **steps** — on a Toniebox 2 one
 step was 5 % — and reports both the step and its percentage. HomeKit shows the
 percentage; a volume set in the Home app is turned into the nearest step, on
@@ -261,6 +301,14 @@ the settings and restart the child bridge.
 **`The account has no Toniebox 2`**: the box is set up in another tonies
 account — a partner's, say. Sign in with that one, or invite your account to
 its household in the tonies app.
+
+**`Could not change the settings for …`**: the cloud refused a box setting;
+the log has its answer. The box keeps what it had; the other settings and the
+controls are not affected.
+
+**The *Box settings* tab shows no values from the app**: the plugin has not
+started with your account yet, or could not list the boxes. Restart the child
+bridge and open the page again.
 
 **`Subscribe error: Not authorized`**: the cloud does not let this account see
 the box. Check in the tonies app that the box is in one of your households.

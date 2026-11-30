@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { CONTROLS } from '../src/config.ts';
+import { BOX_SETTINGS, CONTROLS, SLEEP_TIMER_MINUTES } from '../src/config.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from '../src/settings.ts';
 
 test('names match package.json and the config schema', () => {
@@ -18,4 +18,13 @@ test('every optional control is in the schema, on by default', () => {
   for (const key of CONTROLS) {
     assert.equal(schema.schema.properties[key]?.default, true, key);
   }
+});
+
+test('the settings page knows every control and box setting', () => {
+  const page = readFileSync(new URL('../homebridge-ui/public/index.html', import.meta.url), 'utf8');
+  const keys = [...page.matchAll(/\{ key: '(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual(keys.filter((k) => (CONTROLS as readonly string[]).includes(k)), [...CONTROLS]);
+  assert.deepEqual(keys.filter((k) => (BOX_SETTINGS as readonly string[]).includes(k)), [...BOX_SETTINGS]);
+  assert.equal(keys.length, CONTROLS.length + BOX_SETTINGS.length);
+  assert.match(page, new RegExp(`MINUTES = \\[${SLEEP_TIMER_MINUTES.join(', ')}\\]`));
 });

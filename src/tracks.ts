@@ -1,4 +1,7 @@
-import { readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
+
+import { errorMessage } from './client.ts';
+import { writeJsonFile } from './files.ts';
 
 /**
  * How many chapters a tonie's content has, from tonies-json — the open
@@ -73,12 +76,11 @@ export class TrackCatalogue {
       if (counts.size) {
         this.counts = counts;
         if (this.file) {
-          await writeFile(`${this.file}.tmp`, JSON.stringify([...counts]));
-          await rename(`${this.file}.tmp`, this.file);
+          await writeJsonFile(this.file, [...counts]);
         }
       }
     } catch (error) {
-      this.warn(`Could not load the tonies catalogue: ${error instanceof Error ? error.message : error}`);
+      this.warn(`Could not load the tonies catalogue: ${errorMessage(error)}`);
     }
   }
 }
