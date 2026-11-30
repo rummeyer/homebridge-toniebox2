@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { BoxController, chapterAt, chapterPercent, clampPercent, VolumeScale } from '../src/controller.ts';
+import { BoxController, chapterAt, chapterPercent, clampPercent, MAX_ALARM_S, VolumeScale } from '../src/controller.ts';
 import { FakeClient } from './fake-client.ts';
 
 test('percentages are clamped and rounded', () => {
@@ -217,4 +217,24 @@ test('an alarm set while the box sleeps is set once it wakes, for its next time 
   quiet.apply({ online: true });
   await Promise.resolve();
   assert.equal(client.sent.filter((s) => s.boxId === 'b2').length, 0);
+});
+
+test('an alarm too far ahead for the box waits until it is near enough', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 10, 30, 13, 12) });
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  const alarm = { time: '12:30', tone: null, volume: 100, morningLight: true };
+  // 13:12 for 12:30 tomorrow: 83 880 s, more than the box takes.
+  await box.setAlarm(true, alarm);
+  assert.deepEqual(client.sent, []);
+  assert.equal(box.state.alarm, true);
+  box.apply({ timer: false, sleepTimer: false, alarm: false });
+  assert.equal(box.state.alarm, true, 'still waiting, whatever the box says');
+  t.mock.timers.tick((83_880 - MAX_ALARM_S + 30) * 1000);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(client.sent.length, 1);
+  const payload = client.sent[0].command.payload as { duration: number };
+  assert.ok(payload.duration <= MAX_ALARM_S);
+  box.close();
 });

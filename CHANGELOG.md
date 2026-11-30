@@ -14,6 +14,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   Beat — the German app's names beside them — or none), volume and sunrise light under *Box settings*.
   It shares the box's one timer with the *Sleep Timer*.
   Switched on while the box sleeps, it is set as soon as the box wakes.
+  More than 18 hours ahead — further than the box can count — it waits
+  until it is near enough.
 
 ### Fixed
 

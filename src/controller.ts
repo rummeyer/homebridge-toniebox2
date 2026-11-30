@@ -3,6 +3,12 @@ import type { AlarmConfig } from './config.ts';
 import { secondsUntil } from './config.ts';
 import { alarmCommand, playbackCommand, positionCommand, sleepTimerCommand, volumeCommand } from './topics.ts';
 
+/**
+ * The furthest an alarm can be set ahead, in seconds: the box keeps the time
+ * in 16 bits — 83 868 seconds became 18 332, five hours instead of 23.
+ */
+export const MAX_ALARM_S = 65_535;
+
 /** The sleep timer's length until the box has told its own: the tonies app's default. */
 export const DEFAULT_SLEEP_TIMER_S = 1800;
 
@@ -89,6 +95,10 @@ export class BoxController {
    * so it is set — for its next time, as of then — or cleared once it wakes.
    */
   private pendingAlarm: { on: true; alarm: AlarmConfig } | { on: false } | undefined;
+  /** Whether the box was given an alarm that has not been cleared. */
+  private alarmOnBox = false;
+  /** Waits until a pending alarm is near enough to be set. */
+  private alarmTimer: NodeJS.Timeout | undefined;
 
   readonly id: string;
   private readonly client: TonieClient;
@@ -124,13 +134,17 @@ export class BoxController {
         this.pendingLevel ??= level;
       });
     }
-    if (wasOffline && change.online === true && this.pendingAlarm !== undefined) {
-      const pending = this.pendingAlarm;
-      this.pendingAlarm = undefined;
-      const command = pending.on ? alarmCommand(secondsUntil(pending.alarm.time, new Date()), pending.alarm) : sleepTimerCommand(undefined);
-      this.client.send(this.id, command).catch(() => {
-        this.pendingAlarm ??= pending;
-      });
+    if (this.pendingAlarm !== undefined) {
+      // A pending alarm shows as it will be, whatever the box says meanwhile.
+      this.state.alarm = this.pendingAlarm.on;
+      if (this.pendingAlarm.on) {
+        this.state.sleepTimer = false;
+      }
+      if (wasOffline && change.online === true) {
+        this.flushAlarm().catch(() => {});
+      }
+    } else if (change.timer === false) {
+      this.alarmOnBox = false;
     }
     if (change.volumeLevel !== undefined && this.pendingLevel !== undefined) {
       // The box's own volume while one waits to be sent: HomeKit keeps showing the wanted one.
@@ -188,6 +202,10 @@ export class BoxController {
       return;
     }
     await this.client.send(this.id, sleepTimerCommand(on ? (this.sleepTimerSeconds ?? this.state.sleepTimerDefault ?? DEFAULT_SLEEP_TIMER_S) : undefined));
+    // The same timer: a sleep timer replaces an alarm, set or waiting.
+    this.pendingAlarm = undefined;
+    this.alarmOnBox = false;
+    clearTimeout(this.alarmTimer);
     this.apply({ sleepTimer: on, alarm: false });
   }
 
@@ -203,15 +221,43 @@ export class BoxController {
       this.apply({ alarm: false });
       return;
     }
-    if (this.state.online === false) {
-      // Asleep: set once it wakes. Cleared before it was set, there is nothing to do.
-      this.pendingAlarm = on && alarm ? { on: true, alarm } : this.pendingAlarm?.on ? undefined : { on: false };
-      this.apply({ alarm: on, sleepTimer: false });
+    // Cleared before the box had it: nothing to tell the box.
+    this.pendingAlarm = on && alarm ? { on: true, alarm } : this.alarmOnBox ? { on: false } : undefined;
+    await this.flushAlarm(now);
+    this.apply({ alarm: on, sleepTimer: false });
+  }
+
+  /**
+   * Gives the box the pending alarm, or clears it: not while it sleeps — then
+   * once it wakes — and an alarm not before it is near enough for the box.
+   */
+  private async flushAlarm(now = new Date()): Promise<void> {
+    clearTimeout(this.alarmTimer);
+    this.alarmTimer = undefined;
+    const pending = this.pendingAlarm;
+    if (!pending || this.state.online === false) {
       return;
     }
-    this.pendingAlarm = undefined;
-    await this.client.send(this.id, on && alarm ? alarmCommand(secondsUntil(alarm.time, now), alarm) : sleepTimerCommand(undefined));
-    this.apply({ alarm: on, sleepTimer: false });
+    if (pending.on) {
+      const seconds = secondsUntil(pending.alarm.time, now);
+      if (seconds > MAX_ALARM_S) {
+        this.alarmTimer = setTimeout(() => this.flushAlarm().catch(() => {}), (seconds - MAX_ALARM_S + 30) * 1000);
+        this.alarmTimer.unref?.();
+        return;
+      }
+      await this.client.send(this.id, alarmCommand(seconds, pending.alarm));
+    } else {
+      await this.client.send(this.id, sleepTimerCommand(undefined));
+    }
+    if (this.pendingAlarm === pending) {
+      this.pendingAlarm = undefined;
+    }
+    this.alarmOnBox = pending.on;
+  }
+
+  /** Stops waiting to set an alarm, at shutdown. */
+  close(): void {
+    clearTimeout(this.alarmTimer);
   }
 
   async restart(): Promise<void> {
