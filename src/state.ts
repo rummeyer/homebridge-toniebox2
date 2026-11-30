@@ -49,6 +49,9 @@ function text(data: Record<string, unknown>, ...keys: string[]): string | undefi
 
 const clamp = (v: number) => Math.min(100, Math.max(0, Math.round(v)));
 
+/** The longest sleep timer the tonies app offers, in seconds. */
+export const LONGEST_SLEEP_TIMER_S = 3600;
+
 /**
  * What a state message says, as far as it can be read. The formats are not
  * documented: common field names are tried, and undefined is returned for a
@@ -130,7 +133,9 @@ export function parseState(topic: string, payload: string): BoxState | undefined
       return headphones === undefined ? undefined : { headphones };
     }
     case STATE_TOPICS.bedtime: {
-      // {"stl":{"state":"off","defaultDuration":1800}}: the sleep timer.
+      // {"stl":{"state":"off","defaultDuration":1800}}: the sleep timer, and
+      // with an alarm the same timer run until the alarm. The box does not say
+      // which; a timer longer than the app's longest, an hour, is an alarm.
       const stl = data.stl;
       if (stl === null || typeof stl !== 'object') {
         return undefined;
@@ -141,8 +146,10 @@ export function parseState(topic: string, payload: string): BoxState | undefined
       if (state === undefined && length === undefined) {
         return undefined;
       }
+      const on = state === 'on';
+      const alarm = on && (num(timer, 'duration') ?? 0) > LONGEST_SLEEP_TIMER_S;
       return {
-        ...(state === undefined ? {} : { sleepTimer: state === 'on' }),
+        ...(state === undefined ? {} : { sleepTimer: on && !alarm, alarm }),
         ...(length ? { sleepTimerDefault: length } : {}),
       };
     }

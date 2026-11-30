@@ -161,3 +161,22 @@ test("the sleep timer runs for the length set in the tonies app, 30 minutes unti
   );
   assert.equal(box.state.sleepTimer, false);
 });
+
+test('the alarm is set for the next alarm time, as the tonies app sets it', async () => {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  const alarm = { time: '07:00', tone: 'alarmLoop2.opus', volume: 80, morningLight: true };
+  await box.setAlarm(true, alarm, new Date(2026, 10, 30, 19, 30));
+  assert.deepEqual(client.sent.at(-1)?.command, {
+    topic: 'toniebox/app-control/stl',
+    payload: { state: 'on', oneTimeAlarm: true, duration: 41_400, alarm: { morningLight: true, tone: 'alarmLoop2.opus', volume: 80 } },
+  });
+  assert.equal(box.state.alarm, true);
+  // The Sleep Timer switch, off while the alarm runs, does not clear it.
+  await box.setSleepTimer(false);
+  assert.equal(client.sent.length, 1);
+  await box.setAlarm(false, alarm);
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { state: 'off' });
+  assert.equal(box.state.alarm, false);
+  await assert.rejects(box.setAlarm(true, undefined));
+});

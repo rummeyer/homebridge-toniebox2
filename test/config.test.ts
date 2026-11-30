@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { parseConfig, settingsPatch } from '../src/config.ts';
+import { parseConfig, secondsUntil, settingsPatch } from '../src/config.ts';
 
-const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, onlineSensor: true };
+const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, alarmSwitch: true, onlineSensor: true };
 
 test('account and every control by default; boxes from an older config are ignored', () => {
   assert.deepEqual(parseConfig({ username: ' a@example.com ', password: 'p', boxes: [{ id: 'x' }] }), {
@@ -40,4 +40,22 @@ test('only the settings that differ are changed', () => {
   const record = { maxVolume: 100, maxHeadphoneVolume: 100, lightringBrightness: 5, bedtimeMaxVolume: 25 };
   assert.deepEqual(settingsPatch(record, { maxVolume: 80, lightringBrightness: 5 }), { maxVolume: 80 });
   assert.deepEqual(settingsPatch(record, {}), {});
+});
+
+test('the alarm: a time, and the app defaults for the rest', () => {
+  assert.equal(parseConfig({}).alarm, undefined);
+  assert.equal(parseConfig({ alarmTime: '25:00' }).alarm, undefined);
+  assert.deepEqual(parseConfig({ alarmTime: '7:05' }).alarm, { time: '07:05', tone: 'alarmLoop1.opus', volume: 100, morningLight: true });
+  assert.deepEqual(parseConfig({ alarmTime: '06:30', alarmTone: '', alarmVolume: 40, alarmLight: false }).alarm, {
+    time: '06:30',
+    tone: null,
+    volume: 40,
+    morningLight: false,
+  });
+});
+
+test('seconds until the next alarm time: today if to come, else tomorrow', () => {
+  assert.equal(secondsUntil('07:00', new Date(2026, 10, 30, 6, 0)), 3600);
+  assert.equal(secondsUntil('07:00', new Date(2026, 10, 30, 7, 0)), 86_400);
+  assert.equal(secondsUntil('07:00', new Date(2026, 10, 30, 19, 30)), 41_400);
 });

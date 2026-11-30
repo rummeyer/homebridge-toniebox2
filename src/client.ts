@@ -23,8 +23,10 @@ export interface BoxState {
   tonie?: string;
   /** A figure stands on the box. */
   figure?: boolean;
-  /** The sleep timer runs. */
+  /** The sleep timer runs — not for an alarm. */
   sleepTimer?: boolean;
+  /** The timer runs for a wake-up alarm. */
+  alarm?: boolean;
   /** The sleep timer's length as set in the tonies app, in seconds. */
   sleepTimerDefault?: number;
   charging?: boolean;

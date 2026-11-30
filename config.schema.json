@@ -43,6 +43,12 @@
         "default": true,
         "description": "Adds a switch that starts the box's sleep timer."
       },
+      "alarmSwitch": {
+        "title": "Expose the alarm",
+        "type": "boolean",
+        "default": true,
+        "description": "Adds a switch that sets the wake-up alarm for the next alarm time, as set under Box settings. Only with an alarm time."
+      },
       "onlineSensor": {
         "title": "Expose the online sensor",
         "type": "boolean",
@@ -127,6 +133,69 @@
         "minimum": 0,
         "maximum": 100,
         "placeholder": "as in the tonies app"
+      },
+      "alarmTime": {
+        "title": "Alarm time",
+        "type": "string",
+        "pattern": "^([01]?\\d|2[0-3]):[0-5]\\d$",
+        "placeholder": "07:00",
+        "description": "The Alarm switch sets the alarm for the next time of day like this."
+      },
+      "alarmTone": {
+        "title": "Alarm tone",
+        "type": "string",
+        "default": "alarmLoop1.opus",
+        "oneOf": [
+          {
+            "title": "None — light only",
+            "enum": [
+              ""
+            ]
+          },
+          {
+            "title": "Morgenglanz",
+            "enum": [
+              "alarmLoop1.opus"
+            ]
+          },
+          {
+            "title": "Vogelgezwitscher-Rhythmus",
+            "enum": [
+              "alarmLoop2.opus"
+            ]
+          },
+          {
+            "title": "Klanghüpfer",
+            "enum": [
+              "alarmLoop3.opus"
+            ]
+          },
+          {
+            "title": "Aufwach-Ruf",
+            "enum": [
+              "alarmLoop4.opus"
+            ]
+          },
+          {
+            "title": "Guten-Morgen-Beat",
+            "enum": [
+              "alarmLoop5.opus"
+            ]
+          }
+        ]
+      },
+      "alarmVolume": {
+        "title": "Alarm volume (%)",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "default": 100
+      },
+      "alarmLight": {
+        "title": "Sunrise light",
+        "type": "boolean",
+        "default": true,
+        "description": "The light ring as a wake-up light, as the tonies app’s sunrise light."
       }
     }
   },

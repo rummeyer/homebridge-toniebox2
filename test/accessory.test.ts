@@ -5,19 +5,20 @@ import * as hap from '@homebridge/hap-nodejs';
 import type { API, PlatformAccessory } from 'homebridge';
 
 import { BoxAccessory } from '../src/accessory.ts';
+import type { AlarmConfig } from '../src/config.ts';
 import { BoxController } from '../src/controller.ts';
 import { FakeClient } from './fake-client.ts';
 
-const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, onlineSensor: true };
+const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, alarmSwitch: true, onlineSensor: true };
 const api = { hap } as unknown as API;
 const { Characteristic, Service } = hap;
 
-function setup(controls = ALL) {
+function setup(controls = ALL, alarm?: AlarmConfig) {
   const client = new FakeClient();
   const accessory = new hap.Accessory('Kids Room', hap.uuid.generate('test')) as unknown as PlatformAccessory;
   let view: BoxAccessory | undefined;
   const box = new BoxController('6C1DEB001122', client, (state) => view?.update(state));
-  view = new BoxAccessory(api, accessory, box, controls);
+  view = new BoxAccessory(api, accessory, box, controls, alarm);
   return { client, accessory, box };
 }
 
@@ -27,7 +28,7 @@ const get = (accessory: PlatformAccessory, subtype: string, type: typeof hap.Ser
 test('every control is there by default, none of the optional ones when left out', () => {
   const subtypes = (a: PlatformAccessory) => a.services.map((s) => s.subtype).filter(Boolean).sort();
   assert.deepEqual(subtypes(setup().accessory), ['chapter', 'figure', 'next', 'online', 'playing', 'previous', 'restart', 'sleep-timer', 'volume']);
-  const none = { chapterLight: false, skipButtons: false, restartButton: false, sleepTimer: false, onlineSensor: false };
+  const none = { chapterLight: false, skipButtons: false, restartButton: false, sleepTimer: false, alarmSwitch: false, onlineSensor: false };
   assert.deepEqual(subtypes(setup(none).accessory), ['figure', 'playing', 'volume']);
 });
 
@@ -59,4 +60,10 @@ test('HomeKit sets the volume and the playback', async () => {
       { topic: 'toniebox/app-control/playback', payload: { action: 'pause' } },
     ],
   );
+});
+
+test('the Alarm switch only with an alarm time', () => {
+  const has = (a: PlatformAccessory) => a.services.some((s) => s.subtype === 'alarm');
+  assert.equal(has(setup().accessory), false);
+  assert.equal(has(setup(ALL, { time: '07:00', tone: null, volume: 100, morningLight: true }).accessory), true);
 });

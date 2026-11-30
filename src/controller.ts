@@ -1,5 +1,7 @@
 import type { BoxState, TonieClient } from './client.ts';
-import { playbackCommand, positionCommand, sleepTimerCommand, volumeCommand } from './topics.ts';
+import type { AlarmConfig } from './config.ts';
+import { secondsUntil } from './config.ts';
+import { alarmCommand, playbackCommand, positionCommand, sleepTimerCommand, volumeCommand } from './topics.ts';
 
 /** The sleep timer's length until the box has told its own: the tonies app's default. */
 export const DEFAULT_SLEEP_TIMER_S = 1800;
@@ -162,9 +164,30 @@ export class BoxController {
   }
 
   /** Starts the sleep timer for the length set in the tonies app, or stops it. */
+  /** Starts the sleep timer — in place of an alarm set — or stops it; an alarm it leaves. */
   async setSleepTimer(on: boolean): Promise<void> {
+    if (!on && this.state.alarm) {
+      this.apply({ sleepTimer: false });
+      return;
+    }
     await this.client.send(this.id, sleepTimerCommand(on ? (this.sleepTimerSeconds ?? this.state.sleepTimerDefault ?? DEFAULT_SLEEP_TIMER_S) : undefined));
-    this.apply({ sleepTimer: on });
+    this.apply({ sleepTimer: on, alarm: false });
+  }
+
+  /**
+   * Sets the wake-up alarm for the next alarm time — in place of a sleep
+   * timer, which is the same timer on the box — or clears it.
+   */
+  async setAlarm(on: boolean, alarm: AlarmConfig | undefined, now = new Date()): Promise<void> {
+    if (on && !alarm) {
+      throw new Error('no alarm time is set');
+    }
+    if (!on && !this.state.alarm) {
+      this.apply({ alarm: false });
+      return;
+    }
+    await this.client.send(this.id, on && alarm ? alarmCommand(secondsUntil(alarm.time, now), alarm) : sleepTimerCommand(undefined));
+    this.apply({ alarm: on, sleepTimer: false });
   }
 
   async restart(): Promise<void> {

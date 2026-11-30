@@ -1,7 +1,7 @@
 import type { API, Characteristic, CharacteristicValue, PlatformAccessory, Service, WithUUID } from 'homebridge';
 
 import type { BoxState } from './client.ts';
-import type { Controls } from './config.ts';
+import type { AlarmConfig, Controls } from './config.ts';
 import type { BoxController } from './controller.ts';
 import { chapterPercent } from './controller.ts';
 
@@ -27,7 +27,7 @@ interface Binding {
  * - a light for the chapter: its brightness how far the story is, 100 % the
  *   last chapter; set, it jumps there;
  * - switches for next and previous chapter and for starting over, which turn
- *   back off on their own; a sleep timer switch;
+ *   back off on their own; switches for the sleep timer and the wake-up alarm;
  * - sensors for the figure and for being online;
  * - the battery.
  * Volume, play, figure and battery are always there; the rest as the settings
@@ -40,7 +40,7 @@ export class BoxAccessory {
   readonly accessory: PlatformAccessory;
   private readonly box: BoxController;
 
-  constructor(api: API, accessory: PlatformAccessory, box: BoxController, controls: Controls) {
+  constructor(api: API, accessory: PlatformAccessory, box: BoxController, controls: Controls, alarm?: AlarmConfig) {
     this.api = api;
     this.accessory = accessory;
     this.box = box;
@@ -78,6 +78,12 @@ export class BoxAccessory {
     const sleepTimer = this.optional(controls.sleepTimer, Service.Switch, 'Sleep Timer', 'sleep-timer');
     if (sleepTimer) {
       this.bind(sleepTimer, Characteristic.On, (s) => s.sleepTimer, false, (v) => box.setSleepTimer(Boolean(v)));
+    }
+
+    // The wake-up alarm: on sets it for the next alarm time, off clears it.
+    const alarmSwitch = this.optional(controls.alarmSwitch && alarm !== undefined, Service.Switch, 'Alarm', 'alarm');
+    if (alarmSwitch) {
+      this.bind(alarmSwitch, Characteristic.On, (s) => s.alarm, false, (v) => box.setAlarm(Boolean(v), alarm));
     }
 
     // A figure on the box: a trigger for automations.

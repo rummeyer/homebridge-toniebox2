@@ -49,6 +49,38 @@ export function sleepTimerCommand(seconds: number | undefined): Command {
   };
 }
 
+/** The wake-up tones the tonies app offers, in its order. */
+export const ALARM_TONES = [
+  { file: 'alarmLoop1.opus', name: 'Morgenglanz' },
+  { file: 'alarmLoop2.opus', name: 'Vogelgezwitscher-Rhythmus' },
+  { file: 'alarmLoop3.opus', name: 'Klanghüpfer' },
+  { file: 'alarmLoop4.opus', name: 'Aufwach-Ruf' },
+  { file: 'alarmLoop5.opus', name: 'Guten-Morgen-Beat' },
+] as const;
+
+/** How the box wakes: a tone or none, how loud, and the light ring rising like the sun. */
+export interface Alarm {
+  tone: string | null;
+  volume: number;
+  morningLight: boolean;
+}
+
+/**
+ * A wake-up alarm, as the tonies app sets it: the sleep timer, run until the
+ * alarm, which then sounds and lights.
+ */
+export function alarmCommand(seconds: number, alarm: Alarm): Command {
+  return {
+    topic: CONTROL_TOPICS.sleepTimer,
+    payload: {
+      state: 'on',
+      oneTimeAlarm: true,
+      duration: Math.round(seconds),
+      alarm: { morningLight: alarm.morningLight, tone: alarm.tone, volume: alarm.volume },
+    },
+  };
+}
+
 /** To a chapter's beginning, as the app's chapter list does: the first chapter is 1, the box's 0. */
 export function positionCommand(chapter: number): Command {
   return { topic: CONTROL_TOPICS.playback, payload: { action: 'setPosition', chapter: chapter - 1, ms: 0 } };

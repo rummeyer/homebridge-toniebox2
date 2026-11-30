@@ -6,6 +6,14 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **The wake-up alarm**, as the tonies app's: a switch *Alarm* sets it for the
+  next alarm time — an automation each evening makes it daily — with its tone
+  (Morgenglanz, Vogelgezwitscher-Rhythmus, Klanghüpfer, Aufwach-Ruf,
+  Guten-Morgen-Beat, or none), volume and sunrise light under *Box settings*.
+  It shares the box's one timer with the *Sleep Timer*.
+
 ### Fixed
 
 - **Chapters one off**: the box counts them from 0, the app from 1. The

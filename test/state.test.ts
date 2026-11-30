@@ -67,12 +67,26 @@ test('the formats the box sends', () => {
 test('the sleep timer from the bedtime state', () => {
   assert.deepEqual(parseState('toniebox/app-reply/bedtime-state', '{"stl":{"state":"off","defaultDuration":1800}}'), {
     sleepTimer: false,
+    alarm: false,
     sleepTimerDefault: 1800,
   });
   assert.deepEqual(
     parseState('toniebox/app-reply/bedtime-state', '{"stl":{"state":"on","duration":900,"defaultDuration":900,"until":1795980370221}}'),
-    { sleepTimer: true, sleepTimerDefault: 900 },
+    { sleepTimer: true, alarm: false, sleepTimerDefault: 900 },
   );
+  // An alarm, as the tonies app sets it: the same timer, run until the alarm.
+  assert.deepEqual(
+    parseState(
+      'toniebox/app-reply/bedtime-state',
+      '{"stl":{"state":"on","duration":42180,"defaultDuration":3600,"until":1796076068,"alarm":{"volume":100,"morningLight":true,"tone":"alarmLoop1.opus"}}}',
+    ),
+    { sleepTimer: false, alarm: true, sleepTimerDefault: 3600 },
+  );
+  assert.deepEqual(parseState('toniebox/app-reply/bedtime-state', '{"stl":{"state":"completed","defaultDuration":3600}}'), {
+    sleepTimer: false,
+    alarm: false,
+    sleepTimerDefault: 3600,
+  });
   assert.equal(parseState('toniebox/app-reply/bedtime-state', '{"alarm":{}}'), undefined);
 });
 

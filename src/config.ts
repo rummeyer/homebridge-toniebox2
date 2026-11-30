@@ -1,3 +1,6 @@
+import type { Alarm } from './topics.ts';
+import { ALARM_TONES } from './topics.ts';
+
 /** The controls each box can leave out; play, volume, figure and battery it always has. */
 export interface Controls {
   /** The light Chapter: how far the story is, and jumping to a chapter. */
@@ -8,8 +11,10 @@ export interface Controls {
   restartButton: boolean;
   /** A switch for the sleep timer. */
   sleepTimer: boolean;
-  /** A contact sensor for whether the box is online. */
+  /** An occupancy sensor for whether the box is online. */
   onlineSensor: boolean;
+  /** A switch for the wake-up alarm; only with an alarm time set. */
+  alarmSwitch: boolean;
 }
 
 /** Settings each box is given, as in the tonies app; one left out stays as it is there. */
@@ -42,9 +47,16 @@ export interface PlatformConfig extends Controls {
   settings: BoxSettings;
   /** How long the Sleep Timer runs, in minutes; else the length set in the tonies app, as the box reports it. */
   sleepTimerMinutes?: number;
+  /** The wake-up alarm the Alarm switch sets, if a time is given. */
+  alarm?: AlarmConfig;
 }
 
-export const CONTROLS: readonly (keyof Controls)[] = ['chapterLight', 'skipButtons', 'restartButton', 'sleepTimer', 'onlineSensor'];
+/** When and how the box wakes: the next time of day `time` (HH:MM), as set. */
+export interface AlarmConfig extends Alarm {
+  time: string;
+}
+
+export const CONTROLS: readonly (keyof Controls)[] = ['chapterLight', 'skipButtons', 'restartButton', 'sleepTimer', 'alarmSwitch', 'onlineSensor'];
 
 /**
  * Reads the user's config. The boxes are not configured: they are the
@@ -64,7 +76,47 @@ export function parseConfig(raw: Record<string, unknown>): PlatformConfig {
   }
   const minutes = Number(raw.sleepTimerMinutes);
   const sleepTimerMinutes = (SLEEP_TIMER_MINUTES as readonly number[]).includes(minutes) ? minutes : undefined;
-  return { username, password, ...controls, settings, ...(sleepTimerMinutes ? { sleepTimerMinutes } : {}) };
+  const alarm = parseAlarm(raw);
+  return {
+    username,
+    password,
+    ...controls,
+    settings,
+    ...(sleepTimerMinutes ? { sleepTimerMinutes } : {}),
+    ...(alarm ? { alarm } : {}),
+  };
+}
+
+/**
+ * The alarm, from alarmTime ("07:00"), alarmTone (a tone's file, or "" for
+ * none), alarmVolume and alarmLight — as the tonies app's defaults where left
+ * out: the first tone, full volume, the sunrise light.
+ */
+function parseAlarm(raw: Record<string, unknown>): AlarmConfig | undefined {
+  const time = typeof raw.alarmTime === 'string' ? raw.alarmTime.trim() : '';
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(time);
+  if (!match) {
+    return undefined;
+  }
+  const tones: readonly string[] = ALARM_TONES.map((t) => t.file);
+  const tone = raw.alarmTone === '' ? null : tones.includes(String(raw.alarmTone)) ? String(raw.alarmTone) : tones[0];
+  return {
+    time: `${match[1].padStart(2, '0')}:${match[2]}`,
+    tone,
+    volume: percent(raw.alarmVolume) ?? 100,
+    morningLight: raw.alarmLight !== false,
+  };
+}
+
+/** Seconds from `now` until the next `time` (HH:MM) of the local day: today if still to come, else tomorrow. */
+export function secondsUntil(time: string, now: Date): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  const at = new Date(now);
+  at.setHours(hours, minutes, 0, 0);
+  if (at.getTime() <= now.getTime()) {
+    at.setDate(at.getDate() + 1);
+  }
+  return Math.round((at.getTime() - now.getTime()) / 1000);
 }
 
 /** A whole percentage, 0–100, or nothing for an empty or wrong value. */

@@ -95,9 +95,17 @@
       { key: 'skipButtons', label: 'Expose next and previous chapter', hint: 'Adds two switches that skip a chapter forward or back, then turn back off on their own.' },
       { key: 'restartButton', label: 'Expose start over', hint: 'Adds a switch that starts the story from the beginning.' },
       { key: 'sleepTimer', label: 'Expose the sleep timer', hint: 'Adds a switch that starts the box\'s sleep timer, for the length set under Box settings.' },
+      { key: 'alarmSwitch', label: 'Expose the alarm', hint: 'Adds a switch that sets the wake-up alarm for the next alarm time set under Box settings — none without one.' },
       { key: 'onlineSensor', label: 'Expose the online sensor', hint: 'Adds an occupancy sensor, free while the box sleeps or is out of Wi-Fi — to start automations.' },
     ];
     const MINUTES = [5, 15, 30, 45, 60];
+    const TONES = [
+      ['alarmLoop1.opus', 'Morgenglanz'],
+      ['alarmLoop2.opus', 'Vogelgezwitscher-Rhythmus'],
+      ['alarmLoop3.opus', 'Klanghüpfer'],
+      ['alarmLoop4.opus', 'Aufwach-Ruf'],
+      ['alarmLoop5.opus', 'Guten-Morgen-Beat'],
+    ];
 
     homebridge.hideSchemaForm();
 
@@ -222,6 +230,63 @@
         select,
         element('span'),
         element('div', { className: 'tb-app tb-hint tb-flush', textContent: 'How long the Sleep Timer switch runs; “As in the app”: the length set in the tonies app' }),
+      ]),
+    );
+
+    // The wake-up alarm the Alarm switch sets.
+    const row = (label, id, control, value, hint) =>
+      element('div', { className: 'tb-row' }, [
+        element('label', { htmlFor: id, textContent: label }),
+        control,
+        value ?? element('span'),
+        ...(hint ? [element('div', { className: 'tb-app tb-hint tb-flush', textContent: hint })] : []),
+      ]);
+    const time = element('input', { type: 'time', className: 'form-control', id: 'tb-alarmTime', value: config.alarmTime ?? '' });
+    const tone = element('select', { className: 'form-select', id: 'tb-alarmTone' }, [
+      element('option', { value: '', textContent: 'None — light only' }),
+      ...TONES.map(([file, name]) => element('option', { value: file, textContent: name })),
+    ]);
+    tone.value = config.alarmTone === '' ? '' : TONES.some(([file]) => file === config.alarmTone) ? config.alarmTone : TONES[0][0];
+    const loud = element('input', { type: 'range', className: 'form-range', id: 'tb-alarmVolume', min: 0, max: 100, step: 1 });
+    loud.value = String(config.alarmVolume ?? 100);
+    const loudValue = element('span', { className: 'tb-value', textContent: `${loud.value} %` });
+    const light = element('input', { type: 'checkbox', className: 'form-check-input', id: 'tb-alarmLight', checked: config.alarmLight !== false });
+    const alarmParts = [tone, loud, light];
+    const showAlarm = () => {
+      for (const part of alarmParts) {
+        part.disabled = !time.value;
+      }
+    };
+    time.addEventListener('change', () => {
+      if (time.value) {
+        config.alarmTime = time.value;
+      } else {
+        delete config.alarmTime;
+      }
+      showAlarm();
+      changed();
+    });
+    tone.addEventListener('change', () => {
+      config.alarmTone = tone.value;
+      changed();
+    });
+    loud.addEventListener('input', () => {
+      config.alarmVolume = Number(loud.value);
+      loudValue.textContent = `${loud.value} %`;
+      changed();
+    });
+    light.addEventListener('change', () => {
+      config.alarmLight = light.checked;
+      changed();
+    });
+    showAlarm();
+    settings.append(
+      element('div', { className: 'tb-group', textContent: 'Alarm' }),
+      row('Time', 'tb-alarmTime', time, null, 'The Alarm switch sets the alarm for the next time like this, as the tonies app’s alarm. Empty: no Alarm switch.'),
+      row('Tone', 'tb-alarmTone', tone),
+      row('Volume', 'tb-alarmVolume', loud, loudValue),
+      element('div', { className: 'tb-row' }, [
+        element('div', { className: 'form-check' }, [light, element('label', { className: 'form-check-label', htmlFor: 'tb-alarmLight', textContent: 'Sunrise light' })]),
       ]),
     );
 
