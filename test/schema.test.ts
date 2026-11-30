@@ -39,3 +39,8 @@ test('the settings page and the schema offer the alarm tones, by file and Englis
     assert.ok(page.includes(`['${tone.file}', '${tone.name} (${tone.app})']`), tone.file);
   }
 });
+
+test('the settings page never deletes a setting: Homebridge would keep it', () => {
+  const page = readFileSync(new URL('../homebridge-ui/public/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /delete config/);
+});

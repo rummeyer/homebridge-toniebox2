@@ -24,6 +24,9 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A box setting could not be unticked**: Homebridge merges what the
+  settings page saves into the config, so a setting the page removed stayed.
+  It is now saved as empty.
 - **A slider shows what the box does**: the *Chapter* light slid to between
   chapters springs back to the chapter played, a volume to the step the box
   took — no longer left where the finger let go.

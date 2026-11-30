@@ -59,3 +59,10 @@ test('seconds until the next alarm time: today if to come, else tomorrow', () =>
   assert.equal(secondsUntil('07:00', new Date(2026, 10, 30, 7, 0)), 86_400);
   assert.equal(secondsUntil('07:00', new Date(2026, 10, 30, 19, 30)), 41_400);
 });
+
+test('a setting the settings page unset is null: as if left out', () => {
+  const config = parseConfig({ lightringBrightness: null, sleepTimerMinutes: null, alarmTime: null });
+  assert.deepEqual(config.settings, {});
+  assert.equal(config.sleepTimerMinutes, undefined);
+  assert.equal(config.alarm, undefined);
+});

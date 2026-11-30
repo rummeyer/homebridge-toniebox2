@@ -188,7 +188,7 @@
         if (tick.checked) {
           config[setting.key] = app ?? 50;
         } else {
-          delete config[setting.key];
+          config[setting.key] = null; // Homebridge merges: a key left out would stay
         }
         show();
         changed();
@@ -219,7 +219,7 @@
       if (select.value) {
         config.sleepTimerMinutes = Number(select.value);
       } else {
-        delete config.sleepTimerMinutes;
+        config.sleepTimerMinutes = null;
       }
       changed();
     });
@@ -261,7 +261,7 @@
       if (time.value) {
         config.alarmTime = time.value;
       } else {
-        delete config.alarmTime;
+        config.alarmTime = null;
       }
       showAlarm();
       changed();
