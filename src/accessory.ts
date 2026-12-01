@@ -33,7 +33,7 @@ interface Binding {
  * - a light whose brightness is the volume (the Home app has no usable volume
  *   control for speakers), off meaning silent;
  * - a switch for play and pause;
- * - a light for the chapter: its brightness how far the story is, 0 % the
+ * - a light for the chapter: its brightness how far the story is, 1 % the
  *   first chapter, 100 % played to the end; set, it jumps there;
  * - switches for next and previous chapter and for starting over, which turn
  *   back off on their own; switches for the sleep timer and the wake-up alarm;

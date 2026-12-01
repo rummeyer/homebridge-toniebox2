@@ -72,11 +72,16 @@ export function chapterPercent(chapter: number | undefined, chapters: number | u
   if (ended) {
     return 100;
   }
+  // At least 1 %: the Home app shows a light on at 0 % as it was before — the 100 % of a
+  // tonie played to its end stayed after Start Over (1.12.2026).
   if (!chapter || !chapters) {
-    return 0;
+    return MIN_CHAPTER_PERCENT;
   }
-  return clampPercent(((Math.min(chapter, chapters) - 1) * 100) / chapters);
+  return Math.max(MIN_CHAPTER_PERCENT, clampPercent(((Math.min(chapter, chapters) - 1) * 100) / chapters));
 }
+
+/** The chapter light's least brightness, the first chapter's: see chapterPercent. */
+export const MIN_CHAPTER_PERCENT = 1;
 
 /** The chapter a percentage points to: the one whose start is nearest, as chapterPercent shows it. */
 export function chapterAt(percent: number, chapters: number): number {

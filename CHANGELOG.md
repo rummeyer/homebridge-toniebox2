@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **The chapter light shows 1 % in the first chapter, not 0 %**: the Home app
+  does not show a light on at 0 % — it kept the 100 % of a tonie played to its
+  end after Start Over, though the plugin had set 0 %. 100 % is still played to
+  the end, for an automation.
+
+### Added
+
+- The playback is logged as it changes — the chapter, playing or not, played to
+  the end — one line each.
+
 ## [1.3.2] - 2026-12-01
 
 ### Fixed

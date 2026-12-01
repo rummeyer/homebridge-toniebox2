@@ -75,7 +75,7 @@ plugin never names them again.
 | In HomeKit | |
 |---|---|
 | **Light *Volume*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume. Set, it snaps to the box's nearest step |
-| **Light *Chapter*** | Its brightness is how far the story is, each chapter where it starts: the first chapter 0 %, chapter 8 of 14 50 %, the last one 93 % — 100 % only once the tonie has played to its end, so an automation at 100 % (start over, say) never cuts off the last chapter. Slide it to jump to the chapter nearest; let go between chapters, it snaps back to the chapter played. On and off play and pause |
+| **Light *Chapter*** | Its brightness is how far the story is, each chapter where it starts: the first chapter 1 % (the Home app shows no light on at 0 %), chapter 8 of 14 50 %, the last one 93 % — 100 % only once the tonie has played to its end, so an automation at 100 % (start over, say) never cuts off the last chapter. Slide it to jump to the chapter nearest; let go between chapters, it snaps back to the chapter played. On and off play and pause |
 | **Switch *Playback*** | On while the box plays: a tonie on it, not paused, not at its end. Off pauses, on plays |
 | **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set under [Box settings](#box-settings) — else the length set in the tonies app — off stops it |
 | **Switch *Alarm*** | On while the wake-up alarm is set. On sets it for the next alarm time under [Box settings](#box-settings) — tonight's 7:00 tomorrow morning — off clears it. Only with an alarm time |
@@ -324,7 +324,7 @@ only the number of tracks per audio ID, and looks each content up there. A
 **Creative-Tonie** is not in the catalogue: its chapters come from your
 account's list of Creative-Tonies (`chaptersPresent`), matched by the tonie's
 ID the box reports, and asked again when new recordings are put on it. A
-content found in neither shows its chapter light at 0 % and cannot be jumped
+content found in neither shows its chapter light at 1 % and cannot be jumped
 in.
 
 **The settings.** The tonies API lists each box with its settings — the

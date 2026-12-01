@@ -83,7 +83,7 @@ test('a chapter light slid to between chapters shows the chapter it is', async (
   await brightness.handleSetRequest(10);
   assert.deepEqual(client.sent, [], 'still chapter 1');
   t.mock.timers.tick(SNAP_BACK_MS);
-  assert.equal(brightness.value, 0, 'the first chapter is 0 %');
+  assert.equal(brightness.value, 1, 'the first chapter is 1 %');
   await brightness.handleSetRequest(60);
   t.mock.timers.tick(SNAP_BACK_MS);
   assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 2, ms: 0 });

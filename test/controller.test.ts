@@ -120,14 +120,14 @@ test('the scale follows what the box reports', () => {
 });
 
 test('the chapter as how far the story is: 0 % the first, 100 % played to the end', () => {
-  assert.equal(chapterPercent(1, 14), 0);
+  assert.equal(chapterPercent(1, 14), 1, 'the first chapter: 1 %, as the Home app shows no light on at 0 %');
   assert.equal(chapterPercent(8, 14), 50);
   assert.equal(chapterPercent(14, 14), 93, 'the last chapter still playing');
   assert.equal(chapterPercent(14, 14, true), 100, 'ended');
   assert.equal(chapterPercent(undefined, undefined, true), 100);
-  assert.equal(chapterPercent(1, 1), 0);
-  assert.equal(chapterPercent(3, undefined), 0, 'count not known');
-  assert.equal(chapterPercent(undefined, 14), 0);
+  assert.equal(chapterPercent(1, 1), 1);
+  assert.equal(chapterPercent(3, undefined), 1, 'count not known');
+  assert.equal(chapterPercent(undefined, 14), 1);
 });
 
 test('a percentage points to the nearest chapter, as it is shown', () => {
@@ -266,5 +266,5 @@ test('starting over puts the chapter light at the start at once', async () => {
   await box.restart();
   assert.equal(box.state.chapter, 1);
   assert.equal(box.state.ended, false);
-  assert.equal(chapterPercent(box.state.chapter, box.state.chapters, box.state.ended), 0);
+  assert.equal(chapterPercent(box.state.chapter, box.state.chapters, box.state.ended), 1);
 });
