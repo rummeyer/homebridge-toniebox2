@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/homebridge/homebridge/wiki/Verified-Plugins"><img src="https://img.shields.io/badge/homebridge-verified-blueviolet?color=%23491F59" alt="verified by Homebridge"></a>
   <a href="https://www.npmjs.com/package/homebridge-toniebox2"><img src="https://img.shields.io/npm/v/homebridge-toniebox2?label=npm" alt="npm"></a>
   <a href="https://www.npmjs.com/package/homebridge-toniebox2"><img src="https://img.shields.io/npm/dt/homebridge-toniebox2" alt="Downloads"></a>
   <a href="https://github.com/rummeyer/homebridge-toniebox2/actions/workflows/build.yml"><img src="https://github.com/rummeyer/homebridge-toniebox2/actions/workflows/build.yml/badge.svg" alt="CI"></a>
