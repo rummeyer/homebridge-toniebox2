@@ -153,7 +153,7 @@ test('setting the chapter light jumps there; the same chapter sends nothing', as
     client.sent.map((s) => s.command.payload),
     [{ action: 'setPosition', chapter: 13, ms: 0 }, { action: 'restart' }],
   );
-  assert.equal(box.state.chapter, 14);
+  assert.equal(box.state.chapter, 1, 'started over: the first chapter');
 });
 
 test("the sleep timer runs for the length set in the tonies app, 30 minutes until known", async () => {
@@ -255,4 +255,16 @@ test('without an account, commands fail and say so once', async () => {
   await assert.rejects(client.send('b1', volumeCommand(4)));
   await client.close();
   assert.equal(said.length, 2, 'once for connecting, once for the commands');
+});
+
+// Start over: the chapter light at 0 % at once, not when the box tells its place.
+test('starting over puts the chapter light at the start at once', async () => {
+  const client = new FakeClient();
+  const changes: number[] = [];
+  const box = new BoxController('b1', client, () => changes.push(box.state.chapter ?? -1));
+  box.apply({ chapter: 9, chapters: 14, ended: true });
+  await box.restart();
+  assert.equal(box.state.chapter, 1);
+  assert.equal(box.state.ended, false);
+  assert.equal(chapterPercent(box.state.chapter, box.state.chapters, box.state.ended), 0);
 });

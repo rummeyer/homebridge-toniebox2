@@ -273,8 +273,14 @@ export class BoxController {
     clearTimeout(this.alarmTimer);
   }
 
+  /**
+   * Starts the tonie over: from its first chapter, not at its end. Taken as done once the box
+   * has the command, as the chapter light does: the box tells its new place only seconds
+   * later, and the light stayed where it was until then.
+   */
   async restart(): Promise<void> {
     await this.client.send(this.id, playbackCommand('restart'));
+    this.apply({ chapter: 1, ended: false });
   }
 
   async next(): Promise<void> {

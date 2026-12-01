@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Start Over puts the chapter light at 0 % at once**, as soon as the box has
+  the command — not only when the box tells its new place seconds later, which
+  could leave the light at the chapter played before.
+
 ## [1.3.1] - 2026-12-01
 
 ### Added
