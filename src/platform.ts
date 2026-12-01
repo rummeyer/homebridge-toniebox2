@@ -76,7 +76,14 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         return;
       }
       const before = box.state.contentId;
+      const was = playbackLine(box.state);
       box.apply(change);
+      // What is playing, as the box tells it: one line when it changes — the chapter, playing or
+      // not, played to the end — to follow what the lights and switches show.
+      const now = playbackLine(box.state);
+      if (now !== was && ('chapter' in change || 'ended' in change || 'playing' in change)) {
+        this.log.info(`Playback: ${now}`);
+      }
       // Another tonie, another story: how many chapters it has — from the
       // catalogue for a bought tonie, from the account for a Creative-Tonie.
       if (change.contentId !== undefined && change.contentId !== before) {
@@ -213,4 +220,13 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       this.log.debug(`Could not note the boxes: ${error}`);
     }
   }
+}
+
+/** The playback as one line: "chapter 3 of 14, playing", "ended". */
+function playbackLine(s: { chapter?: number; chapters?: number; playing?: boolean; ended?: boolean }): string {
+  if (s.ended) {
+    return 'ended';
+  }
+  const chapter = s.chapter === undefined ? 'chapter ?' : `chapter ${s.chapter}${s.chapters ? ` of ${s.chapters}` : ''}`;
+  return `${chapter}, ${s.playing ? 'playing' : 'not playing'}`;
 }
