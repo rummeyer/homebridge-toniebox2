@@ -1,7 +1,7 @@
 {
   "name": "homebridge-toniebox2",
   "displayName": "Toniebox 2",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Homebridge plugin for the Toniebox 2: volume, play and pause, chapters, sleep timer, wake-up alarm, tonie sensor and battery in HomeKit, and its settings (unofficial, not affiliated with tonies)",
   "license": "MIT",
   "author": "Oliver Rummeyer",
@@ -52,5 +52,19 @@
     "@types/node": "^22.20.4",
     "homebridge": "^2.4.0",
     "typescript": "^5.9.3"
-  }
+  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/rummeyer"
+    },
+    {
+      "type": "paypal",
+      "url": "https://paypal.me/rummeyer"
+    },
+    {
+      "type": "buymeacoffee",
+      "url": "https://buymeacoffee.com/rummeyer"
+    }
+  ]
 }

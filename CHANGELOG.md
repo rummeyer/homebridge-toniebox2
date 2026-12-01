@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-01
+
+### Added
+
+- **Donate**: the Homebridge UI shows the plugin's donation links (GitHub
+  Sponsors, PayPal, Buy Me a Coffee), and the repository a Sponsor button —
+  as the other plugins have them. Verified by Homebridge.
+
 ## [1.3.0] - 2026-11-30
 
 ### Changed
