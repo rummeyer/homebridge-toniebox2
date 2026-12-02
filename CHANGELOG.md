@@ -17,8 +17,11 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   learned makes the estimate smaller: it stays until the place has caught up.
   It goes back only with the place — slid, a chapter back, Start Over, another
   tonie.
-- Slid, the chapter light jumps to that place of the story, into the chapter.
-  100 % stays played to the end; sliding to 100 % jumps to the last chapter.
+- Slid, the chapter light jumps to the beginning of the chapter that place of
+  the story is in — the box starts a chapter only from its beginning, the ms of
+  its setPosition not heeded — and nothing within the chapter playing, which
+  would start it again. 100 % stays played to the end; sliding to 100 % jumps
+  to the last chapter.
 
 ## [1.3.3] - 2026-12-01
 

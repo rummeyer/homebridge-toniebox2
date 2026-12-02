@@ -85,21 +85,18 @@ test('the chapter light by time is at least 1 % and below 100 % until the end', 
   box.close();
 });
 
-test('slid, the chapter light jumps to that place of the story, into the chapter', async () => {
+test('slid, the chapter light jumps to the beginning of the chapter that place is in, not within the one playing', async () => {
   const now = 1_000_000;
   const client = new FakeClient();
   const box = new BoxController('b1', client);
   box.now = () => now;
-  box.apply({ playing: true, chapters: 4, chapter: 1, lengths: [4 * MIN, 4 * MIN, 4 * MIN, 4 * MIN], chapterLength: 4 * MIN, chapterEndsAt: now + 4 * MIN });
-  await box.setChapterPercent(50);
-  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 2, ms: 0 }, 'chapter 3 from its beginning');
-  assert.equal(box.progressPercent(), 50);
+  box.apply({ playing: true, chapters: 4, chapter: 1, lengths: [4 * MIN, 4 * MIN, 4 * MIN, 4 * MIN], chapterLength: 4 * MIN, chapterEndsAt: now + 3 * MIN });
   await box.setChapterPercent(60);
-  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 2, ms: 1.6 * MIN }, '9.6 of 16 minutes: 1.6 into chapter 3');
-  assert.equal(box.progressPercent(), 60);
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 2, ms: 0 }, 'chapter 3, from its beginning');
+  assert.equal(box.progressPercent(), 50, 'the light at its beginning');
   const sent = client.sent.length;
-  await box.setChapterPercent(60);
-  assert.equal(client.sent.length, sent, 'there already');
+  await box.setChapterPercent(70);
+  assert.equal(client.sent.length, sent, 'within chapter 3: not started again');
   await box.setChapterPercent(100);
   assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 3, ms: 0 }, '100 %: the last chapter');
   box.close();
@@ -138,7 +135,7 @@ test('a length learned that makes the estimate smaller holds the light until the
   box.apply({ chapter: 3, chapterLength: 4 * MIN, chapterEndsAt: now + 4 * MIN });
   assert.equal(box.progressPercent(), 50);
   await box.setChapterPercent(20);
-  assert.equal(box.progressPercent(), 20);
+  assert.equal(box.progressPercent(), 12, 'chapter 2 from its beginning: 2 of 16 minutes');
   // Another tonie: its own.
   box.apply({ contentId: 8, chapters: 2, lengths: [MIN, MIN], chapter: 1, chapterLength: MIN, chapterEndsAt: now + MIN });
   assert.equal(box.progressPercent(), 1);

@@ -323,8 +323,12 @@ export class BoxController {
   }
 
   /**
-   * Jumps to where a percentage of the story is — by time, once a chapter's length is known,
-   * else to the chapter nearest; 100 % to the last chapter. Nothing while the count is unknown.
+   * Jumps to the beginning of the chapter a percentage of the story is in — by time, once a
+   * chapter's length is known, else to the chapter nearest; 100 % to the last chapter. The box
+   * starts a chapter only from its beginning: the ms of setPosition are not heeded, to another
+   * chapter or within this one (2.12.2026, every jump at 0:00). Within the chapter playing,
+   * then, nothing — a slider moved a little would start it again. Nothing while the count is
+   * unknown.
    */
   async setChapterPercent(percent: number): Promise<void> {
     const chapters = this.state.chapters;
@@ -333,12 +337,11 @@ export class BoxController {
     }
     const place = clampPercent(percent) >= 100 ? undefined : storyPlace(clampPercent(percent), chapters, this.knownLengths());
     if (place) {
-      if (clampPercent(percent) === this.progressPercent()) {
+      if (place.chapter === this.state.chapter) {
         return;
       }
-      const ms = Math.round(place.ms);
-      await this.client.send(this.id, positionCommand(place.chapter, ms));
-      this.placeAt(place.chapter, ms);
+      await this.client.send(this.id, positionCommand(place.chapter));
+      this.placeAt(place.chapter, 0);
       return;
     }
     const chapter = chapterAt(percent, chapters);
