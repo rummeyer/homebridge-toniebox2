@@ -21,8 +21,10 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 - After a restart, the chapter light keeps what it showed until the box has
   told its chapter and the chapters are counted, rather than 1 % for a moment.
 - *Next* and *Previous* show the chapter at once, from its beginning, rather
-  than when the box tells it a second or two later; *Previous* as the box does
-  it — the chapter before within the first 3 seconds, else this one again.
+  than when the box tells it a second or two later.
+- *Previous* starts the chapter again once more than 10 % of it has played,
+  else goes to the chapter before — rather than the box's own, which goes back
+  a chapter only within the first seconds.
 - Slid, the chapter light jumps to the beginning of the chapter that place of
   the story is in — the box starts a chapter only from its beginning, the ms of
   its setPosition not heeded — and nothing within the chapter playing, which

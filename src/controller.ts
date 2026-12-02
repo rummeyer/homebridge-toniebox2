@@ -16,6 +16,9 @@ const BACK_MS = 2000;
 /** Within this much of a chapter's beginning, the box's "previous" goes to the chapter before. */
 export const PREVIOUS_WITHIN_MS = 3000;
 
+/** More of the chapter than this played, "previous" starts it again; else the chapter before. */
+export const PREVIOUS_SHARE = 0.1;
+
 /** How often the chapter light moves on while a story plays, as far as its percent changed. */
 export const PROGRESS_TICK_MS = 5000;
 
@@ -467,15 +470,23 @@ export class BoxController {
   }
 
   /**
-   * Back, as the box does it, shown at once: as a CD player, the chapter before within its
-   * first seconds, else this one from its beginning (2.12.2026: 2 s in, chapter 13 after 14;
-   * 13 and 30 s in, 14 again).
+   * Back, shown at once: more than PREVIOUS_SHARE of the chapter played, to its beginning; else
+   * to the beginning of the chapter before — the first chapter's own. Jumped to by the plugin,
+   * not the box's own "previous", which goes back a chapter only within its first seconds
+   * (2.12.2026: 2 s in, chapter 13 after 14; 13 and 30 s in, 14 again). Without the chapter's
+   * length, the box's own, as it does it.
    */
   async previous(): Promise<void> {
-    await this.client.send(this.id, playbackCommand('prev'));
-    const { chapter } = this.state;
-    if (chapter) {
-      this.placeAt(this.position() < PREVIOUS_WITHIN_MS && chapter > 1 ? chapter - 1 : chapter, 0);
+    const { chapter, chapterLength } = this.state;
+    if (!chapter || !chapterLength) {
+      await this.client.send(this.id, playbackCommand('prev'));
+      if (chapter) {
+        this.placeAt(this.position() < PREVIOUS_WITHIN_MS && chapter > 1 ? chapter - 1 : chapter, 0);
+      }
+      return;
     }
+    const to = this.position() > chapterLength * PREVIOUS_SHARE || chapter === 1 ? chapter : chapter - 1;
+    await this.client.send(this.id, positionCommand(to));
+    this.placeAt(to, 0);
   }
 }

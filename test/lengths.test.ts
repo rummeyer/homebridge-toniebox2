@@ -148,7 +148,7 @@ test('a length learned that makes the estimate smaller holds the light until the
   box.close();
 });
 
-test('next and previous show the chapter at once, previous as the box does it', async () => {
+test('next shows the chapter at once; previous starts this one again past 10 %, else the one before', async () => {
   let now = 1_000_000;
   const client = new FakeClient();
   const box = new BoxController('b1', client);
@@ -159,18 +159,31 @@ test('next and previous show the chapter at once, previous as the box does it', 
   assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'next' });
   assert.equal(box.state.chapter, 3);
   assert.equal(box.progressPercent(), 50, 'chapter 3 from its beginning, before the box tells it');
-  now += 30_000;
+  now += 30_000; // 12.5 % of chapter 3
   await box.previous();
-  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'prev' });
-  assert.equal(box.state.chapter, 3, '30 s in: this chapter again');
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 2, ms: 0 }, 'past 10 %: chapter 3 again');
   assert.equal(box.progressPercent(), 50);
-  now += 1000;
+  now += 20_000; // 8 %
   await box.previous();
-  assert.equal(box.state.chapter, 2, 'a second in: the chapter before');
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 1, ms: 0 }, 'within 10 %: chapter 2');
   assert.equal(box.progressPercent(), 25);
+  await box.previous();
+  await box.previous();
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'setPosition', chapter: 0, ms: 0 }, 'the first chapter: its own beginning');
+  assert.equal(box.state.chapter, 1);
+  await box.next();
   await box.next();
   await box.next();
   await box.next();
   assert.equal(box.state.chapter, 4, 'not past the last');
+  box.close();
+});
+
+test('without the chapter\'s length, previous is the box\'s own', async () => {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.apply({ playing: true, chapter: 3 });
+  await box.previous();
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'prev' });
   box.close();
 });

@@ -82,7 +82,7 @@ plugin never names them again.
 | **Occupancy sensor *Tonie*** | Occupied while a tonie stands on the box |
 | **Occupancy sensor *Online*** | Occupied while the box is online, free while it is not |
 | **Occupancy sensor *Battery Low*** | Occupied while the battery is below 10 % and not charging |
-| **Switches *Next / Previous Chapter*, *Start Over*** | Skip a chapter forward or back, or start the story over, then turn back off on their own |
+| **Switches *Next / Previous Chapter*, *Start Over*** | Skip a chapter forward or back, or start the story over, then turn back off on their own. *Previous* starts the chapter again once more than 10 % of it has played, else goes to the chapter before |
 | **Battery** | Its level, *low* below 10 % unless charging, and whether it charges |
 
 The volume is a light because the Home app has no volume control it shows for
