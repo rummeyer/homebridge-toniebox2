@@ -18,6 +18,9 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   It goes back only with the place — slid, a chapter back, the chapter started
   again (the box's *previous* does so, as a CD player), Start Over, another
   tonie.
+- *Next* and *Previous* show the chapter at once, from its beginning, rather
+  than when the box tells it a second or two later; *Previous* as the box does
+  it — the chapter before within the first 3 seconds, else this one again.
 - Slid, the chapter light jumps to the beginning of the chapter that place of
   the story is in — the box starts a chapter only from its beginning, the ms of
   its setPosition not heeded — and nothing within the chapter playing, which

@@ -147,3 +147,30 @@ test('a length learned that makes the estimate smaller holds the light until the
   assert.equal(box.progressPercent(), 1);
   box.close();
 });
+
+test('next and previous show the chapter at once, previous as the box does it', async () => {
+  let now = 1_000_000;
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.now = () => now;
+  box.apply({ contentId: 7, playing: true, chapters: 4, chapter: 2, lengths: [4 * MIN, 4 * MIN, 4 * MIN, 4 * MIN], chapterLength: 4 * MIN, chapterEndsAt: now + 2 * MIN });
+  assert.equal(box.progressPercent(), 37, 'half of chapter 2');
+  await box.next();
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'next' });
+  assert.equal(box.state.chapter, 3);
+  assert.equal(box.progressPercent(), 50, 'chapter 3 from its beginning, before the box tells it');
+  now += 30_000;
+  await box.previous();
+  assert.deepEqual(client.sent.at(-1)?.command.payload, { action: 'prev' });
+  assert.equal(box.state.chapter, 3, '30 s in: this chapter again');
+  assert.equal(box.progressPercent(), 50);
+  now += 1000;
+  await box.previous();
+  assert.equal(box.state.chapter, 2, 'a second in: the chapter before');
+  assert.equal(box.progressPercent(), 25);
+  await box.next();
+  await box.next();
+  await box.next();
+  assert.equal(box.state.chapter, 4, 'not past the last');
+  box.close();
+});

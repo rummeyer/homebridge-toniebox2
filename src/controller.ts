@@ -13,6 +13,9 @@ export const MAX_ALARM_S = 65_535;
 /** How much later a chapter may end than the box said before, its clock's jitter, before the place counts as moved back. */
 const BACK_MS = 2000;
 
+/** Within this much of a chapter's beginning, the box's "previous" goes to the chapter before. */
+export const PREVIOUS_WITHIN_MS = 3000;
+
 /** How often the chapter light moves on while a story plays, as far as its percent changed. */
 export const PROGRESS_TICK_MS = 5000;
 
@@ -438,11 +441,25 @@ export class BoxController {
     this.placeAt(1, 0);
   }
 
+  /** The next chapter, shown at once from its beginning: the box tells it a second or two later. */
   async next(): Promise<void> {
     await this.client.send(this.id, playbackCommand('next'));
+    const { chapter, chapters } = this.state;
+    if (chapter && (!chapters || chapter < chapters)) {
+      this.placeAt(chapter + 1, 0);
+    }
   }
 
+  /**
+   * Back, as the box does it, shown at once: as a CD player, the chapter before within its
+   * first seconds, else this one from its beginning (2.12.2026: 2 s in, chapter 13 after 14;
+   * 13 and 30 s in, 14 again).
+   */
   async previous(): Promise<void> {
     await this.client.send(this.id, playbackCommand('prev'));
+    const { chapter } = this.state;
+    if (chapter) {
+      this.placeAt(this.position() < PREVIOUS_WITHIN_MS && chapter > 1 ? chapter - 1 : chapter, 0);
+    }
   }
 }
