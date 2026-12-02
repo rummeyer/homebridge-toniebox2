@@ -87,6 +87,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       }
       const before = box.state.contentId;
       const was = playbackLine(box.state);
+      const endsBefore = box.state.chapterEndsAt;
       box.apply(change);
       // How long the chapter playing is, learned for the chapter light's progress by time.
       const { contentId, chapter } = box.state;
@@ -95,9 +96,11 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       }
       // What is playing, as the box tells it: one line when it changes — the chapter, playing or
       // not, played to the end — to follow what the lights and switches show.
+      // A place moved within the chapter — slid, the box's own buttons — is told too, with where.
       const now = playbackLine(box.state);
-      if (now !== was && ('chapter' in change || 'ended' in change || 'playing' in change)) {
-        this.log.info(`Playback: ${now}`);
+      const moved = change.chapterEndsAt !== undefined && (endsBefore === undefined || Math.abs(change.chapterEndsAt - endsBefore) > MOVED_MS);
+      if ((now !== was || moved) && ('chapter' in change || 'ended' in change || 'playing' in change)) {
+        this.log.info(`Playback: ${playbackLine(box.state, box.state.chapterLength ? box.position() : undefined)}`);
       }
       // Another tonie, another story: how many chapters it has — from the
       // catalogue for a bought tonie, from the account for a Creative-Tonie.
@@ -237,11 +240,15 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
   }
 }
 
-/** The playback as one line: "chapter 3 of 14, playing", "ended". */
-function playbackLine(s: { chapter?: number; chapters?: number; playing?: boolean; ended?: boolean }): string {
+/** How far the box's end of the chapter may move before the place counts as moved: its clock's jitter. */
+const MOVED_MS = 2000;
+
+/** The playback as one line: "chapter 3 of 14 at 6:04, playing", "ended"; the place if given, in ms. */
+function playbackLine(s: { chapter?: number; chapters?: number; playing?: boolean; ended?: boolean }, placeMs?: number): string {
   if (s.ended) {
     return 'ended';
   }
   const chapter = s.chapter === undefined ? 'chapter ?' : `chapter ${s.chapter}${s.chapters ? ` of ${s.chapters}` : ''}`;
-  return `${chapter}, ${s.playing ? 'playing' : 'not playing'}`;
+  const at = placeMs === undefined ? '' : ` at ${Math.floor(placeMs / 60_000)}:${String(Math.floor(placeMs / 1000) % 60).padStart(2, '0')}`;
+  return `${chapter}${at}, ${s.playing ? 'playing' : 'not playing'}`;
 }
