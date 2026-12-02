@@ -13,6 +13,10 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   while listening, from the length the box tells of the chapter it plays, and
   kept in `toniebox2-chapter-lengths.json`; a chapter not heard yet counts as
   the average of those heard. No more is asked of the tonies cloud.
+- While the story plays on, the chapter light does not go back when a length
+  learned makes the estimate smaller: it stays until the place has caught up.
+  It goes back only with the place — slid, a chapter back, Start Over, another
+  tonie.
 - Slid, the chapter light jumps to that place of the story, into the chapter.
   100 % stays played to the end; sliding to 100 % jumps to the last chapter.
 

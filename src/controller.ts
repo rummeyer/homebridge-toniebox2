@@ -121,6 +121,12 @@ export class BoxController {
   private placing = false;
   /** Passes the state on while a story plays, so the chapter light moves on. */
   private ticker: NodeJS.Timeout | undefined;
+  /**
+   * The least the chapter light shows while a story plays on: a length learned can make the
+   * estimate smaller, and the light would go back; it stays until the place has caught up.
+   * Gone when the place goes back for real — moved, a chapter back, another content.
+   */
+  private floor: { contentId: number | undefined; percent: number } | undefined;
   /** The time now, epoch ms: another in the tests. */
   now: () => number = () => Date.now();
 
@@ -184,6 +190,10 @@ export class BoxController {
   private follow(change: BoxState, now: number, wasPlaying: boolean, place: number, chapterBefore: number | undefined): void {
     const s = this.state;
     const newChapter = change.chapter !== undefined && change.chapter !== chapterBefore;
+    // Back for real: the light may go back with it.
+    if (newChapter && chapterBefore !== undefined && change.chapter! < chapterBefore) {
+      this.floor = undefined;
+    }
     if (this.placing) {
       return;
     }
@@ -233,7 +243,12 @@ export class BoxController {
     if (story === undefined) {
       return chapterPercent(s.chapter, s.chapters);
     }
-    return Math.min(99, Math.max(MIN_CHAPTER_PERCENT, Math.floor(story)));
+    let percent = Math.min(99, Math.max(MIN_CHAPTER_PERCENT, Math.floor(story)));
+    if (this.floor && this.floor.contentId === s.contentId) {
+      percent = Math.max(percent, this.floor.percent);
+    }
+    this.floor = { contentId: s.contentId, percent };
+    return percent;
   }
 
   /** While a story plays and its progress is by time, passes the state on every PROGRESS_TICK_MS. */
@@ -253,6 +268,7 @@ export class BoxController {
   private placeAt(chapter: number, ms: number): void {
     const length = this.state.lengths?.[chapter - 1] ?? (chapter === this.state.chapter ? this.state.chapterLength : undefined);
     this.held = ms;
+    this.floor = undefined;
     this.placing = true;
     try {
       this.apply({

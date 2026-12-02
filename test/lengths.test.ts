@@ -114,3 +114,33 @@ test('Start Over puts the light at the story\'s beginning', async () => {
   assert.equal(box.progressPercent(), 1);
   box.close();
 });
+
+test('a length learned that makes the estimate smaller holds the light until the place catches up', async () => {
+  let now = 1_000_000;
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.now = () => now;
+  // Chapter 1 known as 2 minutes, the rest counted so: 4 chapters, 8 minutes; 1.8 of them heard.
+  box.apply({ contentId: 7, chapters: 4, lengths: [2 * MIN], playing: true, chapter: 1, chapterLength: 2 * MIN, chapterEndsAt: now + 0.2 * MIN });
+  assert.equal(box.progressPercent(), 22);
+  // Chapter 2 starts, and is 6 minutes: 2 + 6 + 4 + 4 = 16 minutes, 2 of them heard — 12 %.
+  now += 0.2 * MIN;
+  box.apply({ lengths: [2 * MIN, 6 * MIN], chapter: 2, chapterLength: 6 * MIN, chapterEndsAt: now + 6 * MIN });
+  assert.equal(box.progressPercent(), 22, 'held where it was, not back to 12 %');
+  now += MIN;
+  assert.equal(box.progressPercent(), 22, '3 of 16 minutes, 18 %: still held');
+  now += MIN;
+  assert.equal(box.progressPercent(), 25, '4 of 16 minutes: caught up, and on');
+  // A chapter back: the light goes back with it.
+  box.apply({ chapter: 1, chapterLength: 2 * MIN, chapterEndsAt: now + 2 * MIN });
+  assert.equal(box.progressPercent(), 1);
+  // Slid back: so too.
+  box.apply({ chapter: 3, chapterLength: 4 * MIN, chapterEndsAt: now + 4 * MIN });
+  assert.equal(box.progressPercent(), 50);
+  await box.setChapterPercent(20);
+  assert.equal(box.progressPercent(), 20);
+  // Another tonie: its own.
+  box.apply({ contentId: 8, chapters: 2, lengths: [MIN, MIN], chapter: 1, chapterLength: MIN, chapterEndsAt: now + MIN });
+  assert.equal(box.progressPercent(), 1);
+  box.close();
+});
