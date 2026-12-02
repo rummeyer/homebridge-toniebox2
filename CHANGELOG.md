@@ -6,6 +6,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
 ### Changed
 
 - **An offline box shows as *Not Responding*** — asleep, out of Wi-Fi, the
