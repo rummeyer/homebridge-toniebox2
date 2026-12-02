@@ -92,10 +92,11 @@ The box keeps its own limits: the **highest volume** — set in the tonies app
 or under [Box settings](#box-settings) — and the bedtime one, hold whatever
 HomeKit asks for.
 
-While a box is offline — asleep, out of Wi-Fi, its battery empty — it stays
-usable in the Home app with the values it last reported, *Playback* off;
-only the sensor **Online** turns free. A volume set meanwhile is sent once the
-box is back, instead of the box's own taking its place. A sleeping box cannot
+While a box is offline — asleep, out of Wi-Fi, its battery empty — it shows
+as *Not Responding* in the Home app, rather than the values it last reported,
+which would be what it was, not what it is. Only the sensor **Online**, which
+turns free then, and the switch **Alarm**, which is set while the box sleeps and
+given to it once it wakes, go on answering. A sleeping box cannot
 be woken from afar, not by the tonies app either: press an ear. A short break
 of the connection to the cloud, a minute's Wi-Fi hiccup, does not count: a box
 counts as offline only after 30 seconds without a connection.

@@ -52,7 +52,35 @@ test("the box's state reaches HomeKit", () => {
   assert.equal(get(accessory, 'chapter', Service.Lightbulb, Characteristic.Brightness), 100, 'played to the end');
   box.apply({ online: false });
   assert.equal(get(accessory, 'online', Service.OccupancySensor, Characteristic.OccupancyDetected), 0);
-  assert.equal(get(accessory, 'playing', Service.Switch, Characteristic.On), false, 'an offline box plays nothing');
+  assert.equal(box.state.playing, false, 'an offline box plays nothing');
+});
+
+test('offline, the box does not respond — but the sensor Online and the Alarm; back online, it shows what it is', async () => {
+  const alarm = { time: '07:00', tone: null, volume: 100, morningLight: true };
+  const { accessory, box } = setup(ALL, alarm);
+  box.apply({ online: true, volume: 40, playing: true, chapter: 7, chapters: 14, battery: 50 });
+  const read = (subtype: string, type: typeof hap.Service, c: typeof hap.Characteristic) =>
+    accessory.getServiceById(type as never, subtype)!.getCharacteristic(c as never).handleGetRequest();
+  // HAP turns the error thrown into its status, as HomeKit gets it.
+  const notResponding = (status: unknown) => status === hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE;
+  box.apply({ online: false });
+  for (const [subtype, type, c] of [
+    ['volume', Service.Lightbulb, Characteristic.Brightness],
+    ['playing', Service.Switch, Characteristic.On],
+    ['chapter', Service.Lightbulb, Characteristic.Brightness],
+    ['next', Service.Switch, Characteristic.On],
+    ['figure', Service.OccupancySensor, Characteristic.OccupancyDetected],
+  ] as const) {
+    await assert.rejects(read(subtype, type, c), notResponding, subtype);
+  }
+  await assert.rejects(accessory.getService(Service.Battery as never)!.getCharacteristic(Characteristic.BatteryLevel as never).handleGetRequest(), notResponding, 'battery');
+  assert.equal(await read('online', Service.OccupancySensor, Characteristic.OccupancyDetected), 0, 'Online says it sleeps');
+  assert.equal(await read('alarm', Service.Switch, Characteristic.On), false, 'the Alarm can be set meanwhile');
+  box.apply({ online: true });
+  assert.equal(await read('volume', Service.Lightbulb, Characteristic.Brightness), 40);
+  assert.equal(await read('chapter', Service.Lightbulb, Characteristic.Brightness), 43);
+  assert.equal(await read('next', Service.Switch, Characteristic.On), false);
+  assert.equal(get(accessory, 'volume', Service.Lightbulb, Characteristic.Brightness), 40, 'told again');
 });
 
 test('HomeKit sets the volume and the playback', async () => {

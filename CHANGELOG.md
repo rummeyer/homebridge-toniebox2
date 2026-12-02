@@ -6,6 +6,13 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **An offline box shows as *Not Responding*** — asleep, out of Wi-Fi, the
+  cloud out of reach — rather than with the values it last reported, which were
+  confusing. The sensor *Online* and the switch *Alarm* go on answering: the one
+  for automations on the box going to sleep, the other set while it sleeps.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

@@ -24,8 +24,13 @@ interface Binding {
   value: (state: BoxState) => CharacteristicValue | undefined;
   /** What HomeKit is told before the box has said; undefined: the value it has, kept from before. */
   fallback: CharacteristicValue | undefined;
-  last?: CharacteristicValue;
+  last?: CharacteristicValue | typeof NOT_RESPONDING;
+  /** Answers while the box is offline: the sensor Online, the Alarm. */
+  whileOffline?: boolean;
 }
+
+/** What a binding last told HomeKit while the box was offline: that it does not respond. */
+const NOT_RESPONDING = Symbol('not responding');
 
 /**
  * A Toniebox 2 in HomeKit:
@@ -39,11 +44,14 @@ interface Binding {
  * - sensors for the tonie on the box, for being online and for a low battery;
  * - the battery.
  * Volume, play, the Tonie sensor and battery are always there; the rest as the settings
- * say. While the box is offline the last known values are shown — the
- * accessory stays responsive, and the sensor Online says that the box sleeps.
+ * say. While the box is offline — asleep, or the cloud out of reach — it does not respond:
+ * what it showed would be what it was, not what it is. But the sensor Online, which says it,
+ * and the Alarm, which is set while it sleeps and given to it once it wakes.
  */
 export class BoxAccessory {
   private readonly bindings: Binding[] = [];
+  /** The switches that turn themselves off: not responding with the rest while offline. */
+  private readonly buttons: { service: Service; offline?: boolean }[] = [];
   private readonly api: API;
   readonly accessory: PlatformAccessory;
   private readonly box: BoxController;
@@ -101,6 +109,7 @@ export class BoxAccessory {
     const alarmSwitch = this.optional(controls.alarmSwitch && alarm !== undefined, Service.Switch, 'Alarm', 'alarm');
     if (alarmSwitch) {
       this.bind(alarmSwitch, Characteristic.On, (s) => s.alarm, false, (v) => box.setAlarm(Boolean(v), alarm));
+      this.bindings.at(-1)!.whileOffline = true;
     }
 
     // A tonie on the box: a trigger for automations. Once called Figure.
@@ -112,6 +121,7 @@ export class BoxAccessory {
     const online = this.optional(controls.onlineSensor, Service.OccupancySensor, 'Online', 'online');
     if (online) {
       this.bind(online, OccupancyDetected, (s) => occupied(s.online), OccupancyDetected.OCCUPANCY_DETECTED);
+      this.bindings.at(-1)!.whileOffline = true;
     }
 
     // A low battery as a sensor: the Home app starts automations from a
@@ -142,13 +152,32 @@ export class BoxAccessory {
     );
   }
 
-  /** Pushes to HomeKit what changed in the box's state. */
+  /** Pushes to HomeKit what changed in the box's state; offline, that it does not respond. */
   update(state: BoxState): void {
+    const offline = state.online === false;
     for (const binding of this.bindings) {
-      const value = binding.value(state);
+      if (offline && !binding.whileOffline) {
+        if (binding.last !== NOT_RESPONDING) {
+          binding.last = NOT_RESPONDING;
+          binding.service.updateCharacteristic(binding.characteristic, this.notResponding());
+        }
+        continue;
+      }
+      // Back online with nothing new to tell — the chapters still being counted: what it showed.
+      const value = binding.value(state) ?? (binding.last === NOT_RESPONDING ? binding.service.getCharacteristic(binding.characteristic).value ?? undefined : undefined);
       if (value !== undefined && value !== binding.last) {
         binding.last = value;
         binding.service.updateCharacteristic(binding.characteristic, value);
+      }
+    }
+    for (const button of this.buttons) {
+      if (offline !== Boolean(button.offline)) {
+        button.offline = offline;
+        if (offline) {
+          button.service.updateCharacteristic(this.api.hap.Characteristic.On, this.notResponding());
+        } else {
+          button.service.updateCharacteristic(this.api.hap.Characteristic.On, false);
+        }
       }
     }
   }
@@ -163,9 +192,13 @@ export class BoxAccessory {
   ): void {
     const binding: Binding = { service, characteristic, value, fallback };
     this.bindings.push(binding);
-    const handle = service
-      .getCharacteristic(characteristic)
-      .onGet(() => binding.value(this.box.state) ?? binding.fallback ?? service.getCharacteristic(characteristic).value ?? 0);
+    const handle = service.getCharacteristic(characteristic).onGet(() => {
+      if (this.box.state.online === false && !binding.whileOffline) {
+        throw this.notResponding();
+      }
+      const known = binding.value(this.box.state) ?? binding.fallback ?? service.getCharacteristic(characteristic).value;
+      return known ?? 0;
+    });
     if (set) {
       // What was asked may not be what the box can do — a chapter's share, a
       // volume step: once HomeKit has taken the value, it shows the box's own.
@@ -180,6 +213,11 @@ export class BoxAccessory {
         }, SNAP_BACK_MS);
       });
     }
+  }
+
+  /** HomeKit's "not responding", for a box offline. */
+  private notResponding(): Error {
+    return new this.api.hap.HapStatusError(this.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
   }
 
   /**
@@ -240,9 +278,16 @@ export class BoxAccessory {
     if (!service) {
       return;
     }
+    const button: { service: Service; offline?: boolean } = { service };
+    this.buttons.push(button);
     service
       .getCharacteristic(Characteristic.On)
-      .onGet(() => false)
+      .onGet(() => {
+        if (this.box.state.online === false) {
+          throw this.notResponding();
+        }
+        return false;
+      })
       .onSet(async (value) => {
         if (!value) {
           return;
