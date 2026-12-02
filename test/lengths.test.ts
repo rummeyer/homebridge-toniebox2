@@ -128,6 +128,12 @@ test('a length learned that makes the estimate smaller holds the light until the
   assert.equal(box.progressPercent(), 22, '3 of 16 minutes, 18 %: still held');
   now += MIN;
   assert.equal(box.progressPercent(), 25, '4 of 16 minutes: caught up, and on');
+  // The chapter started again, as the box's "previous" does: the light goes back with it.
+  box.apply({ chapter: 2, chapterLength: 6 * MIN, chapterEndsAt: now + 6 * MIN });
+  assert.equal(box.progressPercent(), 12, 'chapter 2 from its beginning: 2 of 16 minutes');
+  now += MIN;
+  box.apply({ chapter: 2, chapterLength: 6 * MIN, chapterEndsAt: now + 5 * MIN - 500 });
+  assert.equal(box.progressPercent(), 18, 'the same place told again, a moment off: not taken for a move');
   // A chapter back: the light goes back with it.
   box.apply({ chapter: 1, chapterLength: 2 * MIN, chapterEndsAt: now + 2 * MIN });
   assert.equal(box.progressPercent(), 1);

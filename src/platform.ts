@@ -100,7 +100,8 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       const now = playbackLine(box.state);
       const moved = change.chapterEndsAt !== undefined && (endsBefore === undefined || Math.abs(change.chapterEndsAt - endsBefore) > MOVED_MS);
       if ((now !== was || moved) && ('chapter' in change || 'ended' in change || 'playing' in change)) {
-        this.log.info(`Playback: ${playbackLine(box.state, box.state.chapterLength ? box.position() : undefined)}`);
+        const light = box.state.ended ? '' : ` — light ${box.progressPercent()} %`;
+        this.log.info(`Playback: ${playbackLine(box.state, box.state.chapterLength ? box.position() : undefined)}${light}`);
       }
       // Another tonie, another story: how many chapters it has — from the
       // catalogue for a bought tonie, from the account for a Creative-Tonie.

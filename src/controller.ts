@@ -10,6 +10,9 @@ import { alarmCommand, playbackCommand, positionCommand, sleepTimerCommand, volu
  */
 export const MAX_ALARM_S = 65_535;
 
+/** How much later a chapter may end than the box said before, its clock's jitter, before the place counts as moved back. */
+const BACK_MS = 2000;
+
 /** How often the chapter light moves on while a story plays, as far as its percent changed. */
 export const PROGRESS_TICK_MS = 5000;
 
@@ -153,7 +156,13 @@ export class BoxController {
     const wasPlaying = this.state.playing === true;
     const place = this.position(now);
     const chapterBefore = this.state.chapter;
+    const endsBefore = this.state.chapterEndsAt;
     Object.assign(this.state, change);
+    // The chapter started again — the box's "previous" does so, as a CD player — or moved back
+    // within it: it now ends later than it would have. The light may go back with it.
+    if (change.chapter === chapterBefore && change.chapterEndsAt !== undefined && endsBefore !== undefined && change.chapterEndsAt - endsBefore > BACK_MS) {
+      this.floor = undefined;
+    }
     this.follow(change, now, wasPlaying, place, chapterBefore);
     // The timer runs, and what for is not said: as it was known, else a sleep timer.
     if (change.timer === true && change.alarm === undefined && change.sleepTimer === undefined && !this.state.alarm) {

@@ -15,7 +15,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   the average of those heard. No more is asked of the tonies cloud.
 - While the story plays on, the chapter light does not go back when a length
   learned makes the estimate smaller: it stays until the place has caught up.
-  It goes back only with the place — slid, a chapter back, Start Over, another
+  It goes back only with the place — slid, a chapter back, the chapter started
+  again (the box's *previous* does so, as a CD player), Start Over, another
   tonie.
 - Slid, the chapter light jumps to the beginning of the chapter that place of
   the story is in — the box starts a chapter only from its beginning, the ms of
@@ -34,8 +35,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- The playback is logged as it changes — the chapter, playing or not, played to
-  the end — one line each.
+- The playback is logged as it changes — the chapter, the place in it, playing
+  or not, played to the end, and what the chapter light shows — one line each.
 
 ## [1.3.2] - 2026-12-01
 
