@@ -88,6 +88,10 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       const before = box.state.contentId;
       const was = playbackLine(box.state);
       const endsBefore = box.state.chapterEndsAt;
+      // Another content: its chapters are counted below; the light keeps what it showed meanwhile.
+      if (change.contentId !== undefined && change.contentId !== before) {
+        box.countingChapters = true;
+      }
       box.apply(change);
       // How long the chapter playing is, learned for the chapter light's progress by time.
       const { contentId, chapter } = box.state;
@@ -100,12 +104,14 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       const now = playbackLine(box.state);
       const moved = change.chapterEndsAt !== undefined && (endsBefore === undefined || Math.abs(change.chapterEndsAt - endsBefore) > MOVED_MS);
       if ((now !== was || moved) && ('chapter' in change || 'ended' in change || 'playing' in change)) {
-        const light = box.state.ended ? '' : ` — light ${box.progressPercent()} %`;
+        const shown = box.shownPercent();
+        const light = box.state.ended || shown === undefined ? '' : ` — light ${shown} %`;
         this.log.info(`Playback: ${playbackLine(box.state, box.state.chapterLength ? box.position() : undefined)}${light}`);
       }
       // Another tonie, another story: how many chapters it has — from the
       // catalogue for a bought tonie, from the account for a Creative-Tonie.
       if (change.contentId !== undefined && change.contentId !== before) {
+        box.countingChapters = true;
         box.apply({ chapters: undefined, lengths: this.lengths.of(change.contentId) });
         const contentId = change.contentId;
         const tonie = box.state.tonie;
@@ -114,13 +120,23 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
           if (!chapters && tonie && this.client.creativeChapters) {
             chapters = await this.client.creativeChapters(tonie);
           }
+          if (box.state.contentId === contentId) {
+            box.countingChapters = false;
+          }
           if (chapters && box.state.contentId === contentId) {
             box.apply({ chapters });
             this.log.debug(`Content ${contentId}: ${chapters} chapters.`);
           } else if (!chapters) {
-            this.log.info(`No chapter count for content ${contentId}: the light Chapter stays at 0 %.`);
+            box.apply({});
+            this.log.info(`No chapter count for content ${contentId}: the light Chapter stays at 1 %.`);
           }
-        })().catch((error) => this.log.warn(`Could not count the chapters of content ${contentId}: ${errorMessage(error)}`));
+        })().catch((error) => {
+          if (box.state.contentId === contentId) {
+            box.countingChapters = false;
+            box.apply({});
+          }
+          this.log.warn(`Could not count the chapters of content ${contentId}: ${errorMessage(error)}`);
+        });
       }
     });
     this.client.on('boxes', (boxes) => this.reconcile(boxes));

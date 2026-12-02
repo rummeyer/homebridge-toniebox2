@@ -4,7 +4,6 @@ import type { BoxState } from './client.ts';
 import { errorMessage } from './client.ts';
 import type { AlarmConfig, Controls } from './config.ts';
 import type { BoxController } from './controller.ts';
-import { MIN_CHAPTER_PERCENT } from './controller.ts';
 
 /** Battery below 10 % and not charging counts as low. */
 export const LOW_BATTERY = 10;
@@ -23,8 +22,8 @@ interface Binding {
   characteristic: WithUUID<new () => Characteristic>;
   /** Its value, or undefined while the box has not said. */
   value: (state: BoxState) => CharacteristicValue | undefined;
-  /** What HomeKit is told before the box has said. */
-  fallback: CharacteristicValue;
+  /** What HomeKit is told before the box has said; undefined: the value it has, kept from before. */
+  fallback: CharacteristicValue | undefined;
   last?: CharacteristicValue;
 }
 
@@ -87,7 +86,7 @@ export class BoxAccessory {
     const chapter = this.optional(controls.chapterLight, Service.Lightbulb, 'Chapter', 'chapter');
     if (chapter) {
       this.bind(chapter, Characteristic.On, (s) => s.playing, false, (v) => box.setPlaying(Boolean(v)));
-      this.bind(chapter, Characteristic.Brightness, () => box.progressPercent(), MIN_CHAPTER_PERCENT, (v) =>
+      this.bind(chapter, Characteristic.Brightness, () => box.shownPercent(), undefined, (v) =>
         box.setChapterPercent(Number(v)),
       );
     }
@@ -159,12 +158,14 @@ export class BoxAccessory {
     service: Service,
     characteristic: WithUUID<new () => Characteristic>,
     value: Binding['value'],
-    fallback: CharacteristicValue,
+    fallback: CharacteristicValue | undefined,
     set?: (value: CharacteristicValue) => Promise<void>,
   ): void {
     const binding: Binding = { service, characteristic, value, fallback };
     this.bindings.push(binding);
-    const handle = service.getCharacteristic(characteristic).onGet(() => binding.value(this.box.state) ?? binding.fallback);
+    const handle = service
+      .getCharacteristic(characteristic)
+      .onGet(() => binding.value(this.box.state) ?? binding.fallback ?? service.getCharacteristic(characteristic).value ?? 0);
     if (set) {
       // What was asked may not be what the box can do — a chapter's share, a
       // volume step: once HomeKit has taken the value, it shows the box's own.

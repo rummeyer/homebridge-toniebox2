@@ -18,6 +18,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   It goes back only with the place — slid, a chapter back, the chapter started
   again (the box's *previous* does so, as a CD player), Start Over, another
   tonie.
+- After a restart, the chapter light keeps what it showed until the box has
+  told its chapter and the chapters are counted, rather than 1 % for a moment.
 - *Next* and *Previous* show the chapter at once, from its beginning, rather
   than when the box tells it a second or two later; *Previous* as the box does
   it — the chapter before within the first 3 seconds, else this one again.

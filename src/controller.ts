@@ -133,6 +133,11 @@ export class BoxController {
    * Gone when the place goes back for real — moved, a chapter back, another content.
    */
   private floor: { contentId: number | undefined; percent: number } | undefined;
+  /**
+   * Set while the content's chapter count is being looked up: the chapter light keeps what it
+   * showed — after a restart, the tonie still on the box — rather than 1 % for a moment.
+   */
+  countingChapters = false;
   /** The time now, epoch ms: another in the tests. */
   now: () => number = () => Date.now();
 
@@ -261,6 +266,17 @@ export class BoxController {
     }
     this.floor = { contentId: s.contentId, percent };
     return percent;
+  }
+
+  /**
+   * The chapter light's value for HomeKit: none — the last one kept — before the box has told
+   * its chapter, after a restart, or while the chapters are being counted.
+   */
+  shownPercent(): number | undefined {
+    if (this.state.ended) {
+      return 100;
+    }
+    return this.countingChapters || this.state.chapter === undefined ? undefined : this.progressPercent();
   }
 
   /** While a story plays and its progress is by time, passes the state on every PROGRESS_TICK_MS. */

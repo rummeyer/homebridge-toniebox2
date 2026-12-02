@@ -133,6 +133,26 @@ test('a chapter\'s length the box tells is learned: the chapter light goes by ti
   void platform;
 });
 
+test('the chapter light keeps what it showed while the chapters are being counted', async () => {
+  const api = new FakeApi(await mkdtemp(join(tmpdir(), 'toniebox2-')));
+  const client = new CreativeClient();
+  let counted: (n: number) => void = () => {};
+  const catalogue = { chapters: () => new Promise<number>((resolve) => (counted = resolve)) };
+  new Toniebox2Platform(quiet, account as never, api as unknown as API, { client, catalogue });
+  api.emit('didFinishLaunching');
+  client.emit('boxes', [BOX]);
+  const brightness = api.registered[0].getServiceById(hap.Service.Lightbulb as never, 'chapter')!.getCharacteristic(hap.Characteristic.Brightness as never);
+  brightness.updateValue(44); // as Homebridge had it from before the restart
+  client.emit('state', '6C1DEB001122', { contentId: 1673445177, chapter: 7, tonie: '8CC0' });
+  await settle();
+  assert.equal(brightness.value, 44, 'kept, not 1 % for a moment');
+  assert.equal(await brightness.handleGetRequest(), 44);
+  counted(14);
+  await settle();
+  assert.equal(brightness.value, 43, 'chapter 7 of 14');
+  api.emit('shutdown');
+});
+
 test('the boxes count as offline only after a while without the cloud', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { api, client } = await setup();
