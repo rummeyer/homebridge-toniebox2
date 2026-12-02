@@ -81,9 +81,9 @@ export function alarmCommand(seconds: number, alarm: Alarm): Command {
   };
 }
 
-/** To a chapter's beginning, as the app's chapter list does: the first chapter is 1, the box's 0. */
-export function positionCommand(chapter: number): Command {
-  return { topic: CONTROL_TOPICS.playback, payload: { action: 'setPosition', chapter: chapter - 1, ms: 0 } };
+/** To a place in a chapter, ms from its beginning — 0, as the app's chapter list does: the first chapter is 1, the box's 0. */
+export function positionCommand(chapter: number, ms = 0): Command {
+  return { topic: CONTROL_TOPICS.playback, payload: { action: 'setPosition', chapter: chapter - 1, ms: Math.max(0, Math.round(ms)) } };
 }
 
 /** Box IDs are MAC addresses; written without separators, in upper case. */

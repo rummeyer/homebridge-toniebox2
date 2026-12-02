@@ -82,6 +82,10 @@ export function parseState(topic: string, payload: string): BoxState | undefined
         const playing = !paused && !ended && figure;
         const chapter = num(data, 'chapter');
         const contentId = num(data, 'contentVersion');
+        // How long the chapter is, in seconds, and when it ends: what the chapter light's
+        // progress is reckoned from.
+        const duration = num(data, 'chapterDuration');
+        const until = num(data, 'chapterUntilMs');
         return {
           playing,
           ended,
@@ -89,6 +93,8 @@ export function parseState(topic: string, payload: string): BoxState | undefined
           // The box counts chapters from 0, the app and HomeKit from 1.
           ...(chapter === undefined ? {} : { chapter: Math.round(chapter) + 1 }),
           ...(contentId === undefined ? {} : { contentId }),
+          ...(duration !== undefined && duration > 0 ? { chapterLength: Math.round(duration * 1000) } : {}),
+          ...(until !== undefined && until > 0 ? { chapterEndsAt: until } : {}),
           ...(typeof tonie === 'string' && tonie ? { tonie: tonie.toUpperCase() } : {}),
         };
       }

@@ -17,6 +17,12 @@ export interface BoxState {
   chapter?: number;
   /** How many chapters the content has, if known. */
   chapters?: number;
+  /** The chapter playing: how long it is, in ms, as the box reports it. */
+  chapterLength?: number;
+  /** When the chapter playing ends, epoch ms, as the box reports it — while it plays. */
+  chapterEndsAt?: number;
+  /** The content's chapter lengths in ms, learned while listening: [0] is chapter 1, a gap not heard yet. */
+  lengths?: (number | undefined)[];
   /** The tonie has played to its end. */
   ended?: boolean;
   /** The content's audio ID, as the box reports it (contentVersion). */

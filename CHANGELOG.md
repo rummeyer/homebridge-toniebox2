@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **The chapter light goes by time**: it moves on as the tonie plays — about
+  every percent — and stays while it is paused. The chapter lengths are learned
+  while listening, from the length the box tells of the chapter it plays, and
+  kept in `toniebox2-chapter-lengths.json`; a chapter not heard yet counts as
+  the average of those heard. No more is asked of the tonies cloud.
+- Slid, the chapter light jumps to that place of the story, into the chapter.
+  100 % stays played to the end; sliding to 100 % jumps to the last chapter.
+
 ## [1.3.3] - 2026-12-01
 
 ### Fixed

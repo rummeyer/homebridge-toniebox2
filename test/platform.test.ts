@@ -115,6 +115,24 @@ test("a content's chapters from the catalogue, a Creative-Tonie's from the accou
   assert.equal(chapter(), 1, 'chapter 1 of 4');
 });
 
+test('a chapter\'s length the box tells is learned: the chapter light goes by time, kept for after a restart', async () => {
+  const { api, client, platform } = await setup();
+  api.emit('didFinishLaunching');
+  client.emit('boxes', [BOX]);
+  const chapter = () =>
+    api.registered[0].getServiceById(hap.Service.Lightbulb as never, 'chapter')!.getCharacteristic(hap.Characteristic.Brightness as never).value as number;
+  client.emit('state', '6C1DEB001122', { contentId: 1673445177, chapter: 7, tonie: '8CC0' });
+  await settle();
+  // Half through chapter 7 of 14, all a minute long as far as known: 6.5 of 14 minutes.
+  client.emit('state', '6C1DEB001122', { playing: true, chapter: 7, chapterLength: 60_000, chapterEndsAt: Date.now() + 30_000 });
+  await settle();
+  assert.ok(chapter() >= 46 && chapter() <= 47, `by time: ${chapter()}`);
+  const file = join(api.storage, 'toniebox2-chapter-lengths.json');
+  assert.deepEqual(JSON.parse(await eventually(() => readFile(file, 'utf8'))), { '1673445177': { '7': 60_000 } });
+  api.emit('shutdown');
+  void platform;
+});
+
 test('the boxes count as offline only after a while without the cloud', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { api, client } = await setup();

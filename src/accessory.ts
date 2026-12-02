@@ -4,7 +4,7 @@ import type { BoxState } from './client.ts';
 import { errorMessage } from './client.ts';
 import type { AlarmConfig, Controls } from './config.ts';
 import type { BoxController } from './controller.ts';
-import { chapterPercent } from './controller.ts';
+import { MIN_CHAPTER_PERCENT } from './controller.ts';
 
 /** Battery below 10 % and not charging counts as low. */
 export const LOW_BATTERY = 10;
@@ -33,7 +33,7 @@ interface Binding {
  * - a light whose brightness is the volume (the Home app has no usable volume
  *   control for speakers), off meaning silent;
  * - a switch for play and pause;
- * - a light for the chapter: its brightness how far the story is, 1 % the
+ * - a light for the chapter: its brightness how far the story is by time, 1 % the
  *   first chapter, 100 % played to the end; set, it jumps there;
  * - switches for next and previous chapter and for starting over, which turn
  *   back off on their own; switches for the sleep timer and the wake-up alarm;
@@ -87,7 +87,7 @@ export class BoxAccessory {
     const chapter = this.optional(controls.chapterLight, Service.Lightbulb, 'Chapter', 'chapter');
     if (chapter) {
       this.bind(chapter, Characteristic.On, (s) => s.playing, false, (v) => box.setPlaying(Boolean(v)));
-      this.bind(chapter, Characteristic.Brightness, (s) => chapterPercent(s.chapter, s.chapters, s.ended), 0, (v) =>
+      this.bind(chapter, Characteristic.Brightness, () => box.progressPercent(), MIN_CHAPTER_PERCENT, (v) =>
         box.setChapterPercent(Number(v)),
       );
     }

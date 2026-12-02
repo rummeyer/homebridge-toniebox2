@@ -202,7 +202,10 @@ test('a running timer, not said what for, stays as known, else is the sleep time
 test('an alarm set while the box sleeps is set once it wakes, for its next time then', async () => {
   const client = new FakeClient();
   const box = new BoxController('b1', client);
-  const alarm = { time: '07:00', tone: null, volume: 100, morningLight: true };
+  // An hour from now: near enough for the box at any time of day the test runs.
+  const soon = new Date(Date.now() + 3600_000);
+  const time = `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`;
+  const alarm = { time, tone: null, volume: 100, morningLight: true };
   box.apply({ online: false });
   await box.setAlarm(true, alarm);
   assert.deepEqual(client.sent, []);

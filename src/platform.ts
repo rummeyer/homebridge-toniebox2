@@ -13,6 +13,7 @@ import { BoxController } from './controller.ts';
 import { writeJsonFile } from './files.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
 import { normalizeBoxId } from './topics.ts';
+import { ChapterLengths } from './lengths.ts';
 import { TrackCatalogue } from './tracks.ts';
 
 /** Where the boxes and their settings are noted for the settings page. */
@@ -30,6 +31,8 @@ export interface ChapterSource {
 export interface PlatformParts {
   client?: TonieClient;
   catalogue?: ChapterSource;
+  /** The chapter lengths learned; in the tests, without a file. */
+  lengths?: ChapterLengths;
 }
 
 export class Toniebox2Platform implements DynamicPlatformPlugin {
@@ -40,6 +43,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
   private readonly boxes = new Map<string, BoxController>();
   private readonly client: TonieClient;
   private readonly catalogue: ChapterSource;
+  private readonly lengths: ChapterLengths;
 
   constructor(log: Logging, raw: HbConfig, api: API, parts: PlatformParts = {}) {
     this.log = log;
@@ -70,6 +74,12 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         file: join(api.user.storagePath(), 'toniebox2-tracks.json'),
         warn: (message) => log.warn(message),
       });
+    this.lengths =
+      parts.lengths ??
+      new ChapterLengths({
+        file: join(api.user.storagePath(), 'toniebox2-chapter-lengths.json'),
+        warn: (message) => log.warn(message),
+      });
     this.client.on('state', (boxId, change) => {
       const box = this.boxes.get(boxId);
       if (!box) {
@@ -78,6 +88,11 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       const before = box.state.contentId;
       const was = playbackLine(box.state);
       box.apply(change);
+      // How long the chapter playing is, learned for the chapter light's progress by time.
+      const { contentId, chapter } = box.state;
+      if (change.chapterLength && contentId !== undefined && chapter && this.lengths.learn(contentId, chapter, change.chapterLength)) {
+        box.apply({ lengths: this.lengths.of(contentId) });
+      }
       // What is playing, as the box tells it: one line when it changes — the chapter, playing or
       // not, played to the end — to follow what the lights and switches show.
       const now = playbackLine(box.state);
@@ -87,7 +102,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       // Another tonie, another story: how many chapters it has — from the
       // catalogue for a bought tonie, from the account for a Creative-Tonie.
       if (change.contentId !== undefined && change.contentId !== before) {
-        box.apply({ chapters: undefined });
+        box.apply({ chapters: undefined, lengths: this.lengths.of(change.contentId) });
         const contentId = change.contentId;
         const tonie = box.state.tonie;
         (async () => {

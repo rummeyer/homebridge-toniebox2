@@ -1,6 +1,7 @@
 import type { BoxState, TonieClient } from './client.ts';
 import type { AlarmConfig } from './config.ts';
 import { secondsUntil } from './config.ts';
+import { storyPercent, storyPlace } from './lengths.ts';
 import { alarmCommand, playbackCommand, positionCommand, sleepTimerCommand, volumeCommand } from './topics.ts';
 
 /**
@@ -8,6 +9,9 @@ import { alarmCommand, playbackCommand, positionCommand, sleepTimerCommand, volu
  * in 16 bits — 83 868 seconds became 18 332, five hours instead of 23.
  */
 export const MAX_ALARM_S = 65_535;
+
+/** How often the chapter light moves on while a story plays, as far as its percent changed. */
+export const PROGRESS_TICK_MS = 5000;
 
 /** The sleep timer's length until the box has told its own: the tonies app's default. */
 export const DEFAULT_SLEEP_TIMER_S = 1800;
@@ -111,6 +115,14 @@ export class BoxController {
   private alarmOnBox = false;
   /** Waits until a pending alarm is near enough to be set. */
   private alarmTimer: NodeJS.Timeout | undefined;
+  /** The place in the chapter, ms, while it does not play: where it was paused. */
+  private held: number | undefined;
+  /** Set while the plugin itself puts the place: the chapter changed, the place is given. */
+  private placing = false;
+  /** Passes the state on while a story plays, so the chapter light moves on. */
+  private ticker: NodeJS.Timeout | undefined;
+  /** The time now, epoch ms: another in the tests. */
+  now: () => number = () => Date.now();
 
   readonly id: string;
   private readonly client: TonieClient;
@@ -131,7 +143,12 @@ export class BoxController {
     if (change.volume !== undefined && change.volume > 0) {
       this.lastVolume = change.volume;
     }
+    const now = this.now();
+    const wasPlaying = this.state.playing === true;
+    const place = this.position(now);
+    const chapterBefore = this.state.chapter;
     Object.assign(this.state, change);
+    this.follow(change, now, wasPlaying, place, chapterBefore);
     // The timer runs, and what for is not said: as it was known, else a sleep timer.
     if (change.timer === true && change.alarm === undefined && change.sleepTimer === undefined && !this.state.alarm) {
       this.state.sleepTimer = true;
@@ -156,7 +173,97 @@ export class BoxController {
       this.flushVolume().catch(() => {});
       this.flushAlarm().catch(() => {});
     }
+    this.tick();
     this.onChange(this.state);
+  }
+
+  /**
+   * Keeps the place in the chapter: the box tells it, while playing, as when the chapter ends;
+   * paused, it stays where it was; a chapter the box has not timed yet starts at its beginning.
+   */
+  private follow(change: BoxState, now: number, wasPlaying: boolean, place: number, chapterBefore: number | undefined): void {
+    const s = this.state;
+    const newChapter = change.chapter !== undefined && change.chapter !== chapterBefore;
+    if (this.placing) {
+      return;
+    }
+    if (newChapter) {
+      this.held = 0;
+      if (change.chapterEndsAt === undefined) {
+        s.chapterLength = s.lengths?.[change.chapter! - 1];
+        s.chapterEndsAt = undefined;
+      }
+    } else if (wasPlaying && !s.playing) {
+      this.held = place;
+    }
+    // Playing again, or another chapter, and the box has not said when it ends: from the place held.
+    if (s.playing && change.chapterEndsAt === undefined && (!wasPlaying || newChapter) && s.chapterLength) {
+      s.chapterEndsAt = now + s.chapterLength - (this.held ?? 0);
+    }
+  }
+
+  /** The place in the chapter playing, ms from its beginning. */
+  position(now = this.now()): number {
+    const s = this.state;
+    if (s.playing && s.chapterEndsAt !== undefined && s.chapterLength) {
+      return Math.min(s.chapterLength, Math.max(0, s.chapterLength - (s.chapterEndsAt - now)));
+    }
+    return this.held ?? 0;
+  }
+
+  /** The chapter lengths known, the one playing as the box tells it. */
+  private knownLengths(): (number | undefined)[] {
+    const lengths = [...(this.state.lengths ?? [])];
+    if (this.state.chapter && this.state.chapterLength) {
+      lengths[this.state.chapter - 1] = this.state.chapterLength;
+    }
+    return lengths;
+  }
+
+  /**
+   * How far the story is, for the chapter light: by time, once a chapter's length is known —
+   * at least 1 %, at most 99 % until it has played to its end; else by chapters.
+   */
+  progressPercent(): number {
+    const s = this.state;
+    if (s.ended) {
+      return 100;
+    }
+    const story = storyPercent(s.chapter, s.chapters, this.knownLengths(), this.position());
+    if (story === undefined) {
+      return chapterPercent(s.chapter, s.chapters);
+    }
+    return Math.min(99, Math.max(MIN_CHAPTER_PERCENT, Math.floor(story)));
+  }
+
+  /** While a story plays and its progress is by time, passes the state on every PROGRESS_TICK_MS. */
+  private tick(): void {
+    const s = this.state;
+    const moving = s.playing === true && !s.ended && storyPercent(s.chapter, s.chapters, this.knownLengths(), 0) !== undefined;
+    if (moving && !this.ticker) {
+      this.ticker = setInterval(() => this.onChange(this.state), PROGRESS_TICK_MS);
+      this.ticker.unref?.();
+    } else if (!moving && this.ticker) {
+      clearInterval(this.ticker);
+      this.ticker = undefined;
+    }
+  }
+
+  /** Puts the place: the chapter, ms into it — as a command to the box made it. */
+  private placeAt(chapter: number, ms: number): void {
+    const length = this.state.lengths?.[chapter - 1] ?? (chapter === this.state.chapter ? this.state.chapterLength : undefined);
+    this.held = ms;
+    this.placing = true;
+    try {
+      this.apply({
+        chapter,
+        ended: false,
+        chapterLength: length,
+        chapterEndsAt: this.state.playing && length ? this.now() + length - ms : undefined,
+      });
+    } finally {
+      this.placing = false;
+    }
   }
 
   async setPlaying(playing: boolean): Promise<void> {
@@ -199,18 +306,31 @@ export class BoxController {
     await this.setVolume(on ? this.lastVolume : 0);
   }
 
-  /** Jumps to the chapter a percentage points to; nothing while the count is unknown. */
+  /**
+   * Jumps to where a percentage of the story is — by time, once a chapter's length is known,
+   * else to the chapter nearest; 100 % to the last chapter. Nothing while the count is unknown.
+   */
   async setChapterPercent(percent: number): Promise<void> {
     const chapters = this.state.chapters;
     if (!chapters) {
       throw new Error('the number of chapters is not known');
+    }
+    const place = clampPercent(percent) >= 100 ? undefined : storyPlace(clampPercent(percent), chapters, this.knownLengths());
+    if (place) {
+      if (clampPercent(percent) === this.progressPercent()) {
+        return;
+      }
+      const ms = Math.round(place.ms);
+      await this.client.send(this.id, positionCommand(place.chapter, ms));
+      this.placeAt(place.chapter, ms);
+      return;
     }
     const chapter = chapterAt(percent, chapters);
     if (chapter === this.state.chapter) {
       return;
     }
     await this.client.send(this.id, positionCommand(chapter));
-    this.apply({ chapter });
+    this.placeAt(chapter, 0);
   }
 
   /** Starts the sleep timer — in place of an alarm set — or stops it; an alarm it leaves. */
@@ -276,6 +396,8 @@ export class BoxController {
   /** Stops waiting to set an alarm, at shutdown. */
   close(): void {
     clearTimeout(this.alarmTimer);
+    clearInterval(this.ticker);
+    this.ticker = undefined;
   }
 
   /**
@@ -285,7 +407,7 @@ export class BoxController {
    */
   async restart(): Promise<void> {
     await this.client.send(this.id, playbackCommand('restart'));
-    this.apply({ chapter: 1, ended: false });
+    this.placeAt(1, 0);
   }
 
   async next(): Promise<void> {
