@@ -295,3 +295,87 @@ test('repeat leaves a tonie alone that was at its end before, or with repeat off
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(client.sent, []);
 });
+
+/** A box with repeat on, a tonie of 3 chapters in its last, and a clock to move. */
+function repeating(hours: number) {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  let now = 1_000_000;
+  box.now = () => now;
+  box.repeat = true;
+  box.repeatMs = hours * 3_600_000;
+  const advance = (ms: number) => {
+    now += ms;
+  };
+  /** The last chapter played to its end. */
+  const end = async () => {
+    box.apply({ ended: true, playing: false });
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  /** Started over: the box plays from chapter 1, as it tells it, through to the last. */
+  const playThrough = () => {
+    box.apply({ chapter: 1, playing: true, ended: false });
+    box.apply({ chapter: 2 });
+    box.apply({ chapter: 3 });
+  };
+  box.apply({ figure: true, contentId: 7, chapters: 3, chapter: 3, playing: true, ended: false });
+  return { client, box, advance, end, playThrough };
+}
+
+const restarts = (client: FakeClient) => client.sent.filter((s) => (s.command.payload as { action?: string }).action === 'restart').length;
+
+test('repeat stops once its hours have passed since the last interaction', async () => {
+  const { client, advance, end, playThrough } = repeating(2);
+  advance(3_600_000);
+  await end();
+  assert.equal(restarts(client), 1, 'within the hours: over again');
+  playThrough();
+  advance(3_600_000);
+  await end();
+  assert.equal(restarts(client), 1, 'two hours on: no more');
+});
+
+test('an interaction starts repeat\'s hours anew', async () => {
+  const { client, box, advance, end, playThrough } = repeating(2);
+  advance(90 * 60_000);
+  await box.previous();
+  box.apply({ chapter: 3, playing: true });
+  advance(90 * 60_000);
+  await end();
+  assert.equal(restarts(client), 1, 'a skip from HomeKit counts');
+  playThrough();
+  advance(90 * 60_000);
+  box.apply({ volumeLevel: 4 });
+  box.apply({ volumeLevel: 5 });
+  advance(90 * 60_000);
+  await end();
+  assert.equal(restarts(client), 2, 'the volume at the box counts');
+});
+
+test('a chapter skipped at the box is an interaction, one played through is not', async () => {
+  const { client, box, advance, end } = repeating(2);
+  box.apply({ chapter: 1, chapterLength: 600_000, chapterEndsAt: box.now() + 600_000 });
+  advance(600_000);
+  box.apply({ chapter: 2, chapterLength: 600_000, chapterEndsAt: box.now() + 600_000 });
+  advance(3_600_000);
+  box.apply({ chapter: 3 });
+  advance(90 * 60_000);
+  await end();
+  assert.equal(restarts(client), 0, 'played through: hours since the start');
+  const skipped = repeating(2);
+  skipped.box.apply({ chapter: 1, chapterLength: 600_000, chapterEndsAt: skipped.box.now() + 600_000 });
+  skipped.advance(3_600_000 + 60_000);
+  skipped.box.apply({ chapter: 2, chapterLength: 600_000, chapterEndsAt: skipped.box.now() + 600_000 });
+  skipped.box.apply({ chapter: 3 });
+  skipped.advance(90 * 60_000);
+  await skipped.end();
+  assert.equal(restarts(skipped.client), 1, 'skipped: hours anew');
+});
+
+test('another tonie starts repeat\'s hours anew', async () => {
+  const { client, box, advance, end } = repeating(2);
+  advance(3 * 3_600_000);
+  box.apply({ contentId: 8, chapter: 3 });
+  await end();
+  assert.equal(restarts(client), 1);
+});

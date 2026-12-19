@@ -71,6 +71,18 @@
         "default": false,
         "description": "Starts the tonie over each time it has played to its end."
       },
+      "repeatHours": {
+        "title": "Repeat for at most",
+        "description": "Repeat starts the tonie over until this long after anyone last did something with the box: a tonie put on, a chapter skipped, play, the volume.",
+        "type": "integer",
+        "default": 3,
+        "oneOf": [
+          { "title": "2 hours", "enum": [2] },
+          { "title": "3 hours", "enum": [3] },
+          { "title": "4 hours", "enum": [4] },
+          { "title": "5 hours", "enum": [5] }
+        ]
+      },
       "sleepTimerMinutes": {
         "title": "Sleep Timer length",
         "description": "How long the Sleep Timer switch runs; empty: the length set in the tonies app",

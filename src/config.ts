@@ -38,6 +38,12 @@ export const BOX_SETTINGS: readonly (keyof BoxSettings)[] = [
   'bedtimeLightringBrightness',
 ];
 
+/** How long repeat may run after the last interaction, in hours: within the first hour few tonies end. */
+export const REPEAT_HOURS = [2, 3, 4, 5] as const;
+
+/** Repeat's limit unless set. */
+export const DEFAULT_REPEAT_HOURS = 3;
+
 /** The sleep timer's lengths the tonies app offers, in minutes. */
 export const SLEEP_TIMER_MINUTES = [5, 15, 30, 45, 60] as const;
 
@@ -53,6 +59,8 @@ export interface PlatformConfig extends Controls {
   alarm?: AlarmConfig;
   /** Starts the tonie over each time it has played to its end. Off unless set. */
   repeat: boolean;
+  /** How many hours after the last interaction repeat still starts the tonie over. */
+  repeatHours: number;
 }
 
 /** When and how the box wakes: the next time of day `time` (HH:MM), as set. */
@@ -87,6 +95,7 @@ export function parseConfig(raw: Record<string, unknown>): PlatformConfig {
     ...controls,
     settings,
     repeat: raw.repeat === true,
+    repeatHours: (REPEAT_HOURS as readonly number[]).includes(Number(raw.repeatHours)) ? Number(raw.repeatHours) : DEFAULT_REPEAT_HOURS,
     ...(sleepTimerMinutes ? { sleepTimerMinutes } : {}),
     ...(alarm ? { alarm } : {}),
   };

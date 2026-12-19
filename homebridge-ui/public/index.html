@@ -72,6 +72,16 @@
         <label class="form-check-label" for="tb-repeat">Repeat</label>
         <div class="tb-hint">Starts the tonie over each time it has played to its end.</div>
       </div>
+      <div class="mt-3">
+        <label class="form-label" for="tb-repeatHours">For at most</label>
+        <select class="form-select" id="tb-repeatHours">
+          <option value="2">2 hours</option>
+          <option value="3">3 hours</option>
+          <option value="4">4 hours</option>
+          <option value="5">5 hours</option>
+        </select>
+        <div class="tb-hint">Counted from the last time anyone did something with the box: a tonie put on, a chapter skipped, play, the volume.</div>
+      </div>
     </div>
   </div>
 </div>
@@ -311,9 +321,17 @@
     const controls = document.getElementById('tb-controls');
     // Repeat: off unless ticked.
     const repeat = document.getElementById('tb-repeat');
+    const repeatHours = document.getElementById('tb-repeatHours');
     repeat.checked = config.repeat === true;
+    repeatHours.value = [2, 3, 4, 5].includes(Number(config.repeatHours)) ? String(config.repeatHours) : '3';
+    repeatHours.disabled = !repeat.checked;
     repeat.addEventListener('change', () => {
       config.repeat = repeat.checked;
+      repeatHours.disabled = !repeat.checked;
+      changed();
+    });
+    repeatHours.addEventListener('change', () => {
+      config.repeatHours = Number(repeatHours.value);
       changed();
     });
 

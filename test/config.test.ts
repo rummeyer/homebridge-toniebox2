@@ -12,6 +12,7 @@ test('account and every control by default; boxes from an older config are ignor
     ...ALL,
     settings: {},
     repeat: false,
+    repeatHours: 3,
   });
 });
 
@@ -24,6 +25,7 @@ test('controls switched off stay off, only by false', () => {
     onlineSensor: false,
     settings: {},
     repeat: false,
+    repeatHours: 3,
   });
 });
 
@@ -73,4 +75,12 @@ test('repeat is off unless set', () => {
   assert.equal(parseConfig({}).repeat, false);
   assert.equal(parseConfig({ repeat: 'yes' }).repeat, false);
   assert.equal(parseConfig({ repeat: true }).repeat, true);
+});
+
+test('repeat hours are 2 to 5, else 3', () => {
+  assert.equal(parseConfig({}).repeatHours, 3);
+  assert.equal(parseConfig({ repeatHours: 5 }).repeatHours, 5);
+  assert.equal(parseConfig({ repeatHours: '2' }).repeatHours, 2);
+  assert.equal(parseConfig({ repeatHours: 1 }).repeatHours, 3);
+  assert.equal(parseConfig({ repeatHours: 8 }).repeatHours, 3);
 });

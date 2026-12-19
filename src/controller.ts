@@ -23,6 +23,12 @@ export const PREVIOUS_SHARE = 0.1;
 /** How often the chapter light moves on while a story plays, as far as its percent changed. */
 export const PROGRESS_TICK_MS = 5000;
 
+/** How long after starting over to repeat what the box tells comes from that, not from someone at it. */
+export const REPEAT_QUIET_MS = 30_000;
+
+/** A chapter left this much before its end, or more, was skipped rather than played through. */
+const SKIPPED_MS = 5000;
+
 /** The sleep timer's length until the box has told its own: the tonies app's default. */
 export const DEFAULT_SLEEP_TIMER_S = 1800;
 
@@ -144,8 +150,19 @@ export class BoxController {
   countingChapters = false;
   /** Starts the tonie over each time it has played to its end: the setting repeat. */
   repeat = false;
+  /**
+   * How long after the last interaction — a command from HomeKit, a tonie put on, a chapter
+   * skipped, play or the volume at the box — repeat still starts the tonie over; none: always.
+   */
+  repeatMs: number | undefined;
+  /** When someone last did something with the box, epoch ms: from then, repeat runs for repeatMs. */
+  private interactionAt: number | undefined;
+  /** When repeat last started the tonie over: what the box tells next comes from that. */
+  private repeatedAt: number | undefined;
   /** Where a failure is told that no one waits for: starting over to repeat. */
   warn: (message: string) => void = () => {};
+  /** Where what the plugin does of its own is told: repeating, or no more. */
+  info: (message: string) => void = () => {};
   /** The time now, epoch ms: another in the tests. */
   now: () => number = () => Date.now();
 
@@ -173,6 +190,9 @@ export class BoxController {
     const place = this.position(now);
     const chapterBefore = this.state.chapter;
     const endsBefore = this.state.chapterEndsAt;
+    if (!this.placing && (this.repeatedAt === undefined || now - this.repeatedAt > REPEAT_QUIET_MS) && this.isInteraction(change, place)) {
+      this.interactionAt = now;
+    }
     // Played to its end, as the box tells it: not a tonie already at its end when the plugin started.
     const endedNow = change.ended === true && this.state.ended === false && !this.placing;
     Object.assign(this.state, change);
@@ -209,8 +229,49 @@ export class BoxController {
     this.tick();
     this.onChange(this.state);
     if (endedNow && this.repeat && this.state.figure !== false) {
-      this.restart().catch((error: unknown) => this.warn(`Could not start the tonie over to repeat it: ${errorMessage(error)}`));
+      this.repeatOver(now);
     }
+  }
+
+  /**
+   * What the box tells that someone did at it: another tonie, play again, the volume, a chapter
+   * skipped or jumped to — not one played through to the next.
+   */
+  private isInteraction(change: BoxState, place: number): boolean {
+    const s = this.state;
+    if (change.contentId !== undefined && change.contentId !== s.contentId) {
+      return true;
+    }
+    if (change.figure === true && s.figure === false) {
+      return true;
+    }
+    if (change.playing === true && s.playing === false) {
+      return true;
+    }
+    if (change.volumeLevel !== undefined && s.volumeLevel !== undefined && change.volumeLevel !== s.volumeLevel) {
+      return true;
+    }
+    if (change.chapter !== undefined && s.chapter !== undefined && change.chapter !== s.chapter) {
+      return change.chapter !== s.chapter + 1 || (s.chapterLength !== undefined && place < s.chapterLength - SKIPPED_MS);
+    }
+    return false;
+  }
+
+  /** Someone did something with the box, by HomeKit: repeat runs on from now. */
+  private interacted(): void {
+    this.interactionAt = this.now();
+  }
+
+  /** The tonie played to its end, repeat on: over again, unless repeatMs have passed since the last interaction. */
+  private repeatOver(now: number): void {
+    this.interactionAt ??= now;
+    if (this.repeatMs !== undefined && now - this.interactionAt >= this.repeatMs) {
+      this.info(`Repeat: played to its end, not started over — ${Math.round(this.repeatMs / 3_600_000)} h since the last interaction.`);
+      return;
+    }
+    this.repeatedAt = now;
+    this.info('Repeat: played to its end, started over.');
+    this.startOver().catch((error: unknown) => this.warn(`Could not start the tonie over to repeat it: ${errorMessage(error)}`));
   }
 
   /**
@@ -324,12 +385,14 @@ export class BoxController {
   }
 
   async setPlaying(playing: boolean): Promise<void> {
+    this.interacted();
     await this.client.send(this.id, playbackCommand(playing ? 'start' : 'pause'));
     this.apply({ playing });
   }
 
   /** Sets the volume to the step nearest a percentage; while the box sleeps, once it wakes. */
   async setVolume(percent: number): Promise<void> {
+    this.interacted();
     const level = this.scale.levelFor(clampPercent(percent));
     this.pendingLevel = level;
     try {
@@ -372,6 +435,7 @@ export class BoxController {
    * unknown.
    */
   async setChapterPercent(percent: number): Promise<void> {
+    this.interacted();
     const chapters = this.state.chapters;
     if (!chapters) {
       throw new Error('the number of chapters is not known');
@@ -395,6 +459,7 @@ export class BoxController {
 
   /** Starts the sleep timer — in place of an alarm set — or stops it; an alarm it leaves. */
   async setSleepTimer(on: boolean): Promise<void> {
+    this.interacted();
     if (!on && this.state.alarm) {
       this.apply({ sleepTimer: false });
       return;
@@ -466,12 +531,19 @@ export class BoxController {
    * later, and the light stayed where it was until then.
    */
   async restart(): Promise<void> {
+    this.interacted();
+    await this.startOver();
+  }
+
+  /** Starts the tonie over, as the box's own restart does. */
+  private async startOver(): Promise<void> {
     await this.client.send(this.id, playbackCommand('restart'));
     this.placeAt(1, 0);
   }
 
   /** The next chapter, shown at once from its beginning: the box tells it a second or two later. */
   async next(): Promise<void> {
+    this.interacted();
     await this.client.send(this.id, playbackCommand('next'));
     const { chapter, chapters } = this.state;
     if (chapter && (!chapters || chapter < chapters)) {
@@ -487,6 +559,7 @@ export class BoxController {
    * length, the box's own, as it does it.
    */
   async previous(): Promise<void> {
+    this.interacted();
     const { chapter, chapterLength } = this.state;
     if (!chapter || !chapterLength) {
       await this.client.send(this.id, playbackCommand('prev'));

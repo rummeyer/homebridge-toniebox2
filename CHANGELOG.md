@@ -6,6 +6,13 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Repeat for at most 2–5 hours** (3 unless set) after anyone last did
+  something with the box — a command from HomeKit, a tonie put on, a chapter
+  skipped, play or the volume at the box. Then the tonie stays at its end. The
+  log tells each start over, and when repeat stops.
+
 ## [1.6.0] - 2026-12-19
 
 ### Added

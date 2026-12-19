@@ -192,7 +192,9 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       controller.sleepTimerSeconds = this.config.sleepTimerMinutes * 60;
     }
     controller.repeat = this.config.repeat;
+    controller.repeatMs = this.config.repeatHours * 3_600_000;
     controller.warn = (message) => this.log.warn(message);
+    controller.info = (message) => this.log.info(message);
     view = new BoxAccessory(this.api, accessory, controller, this.config, this.config.alarm, (message) => this.log.warn(message));
     this.boxes.set(boxId, controller);
   }
