@@ -6,6 +6,11 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Repeat**: a setting, off by default, that starts the tonie over each time
+  it has played to its end — the chapter light at 100 %.
+
 ## [1.5.0] - 2026-12-02
 
 ### Changed

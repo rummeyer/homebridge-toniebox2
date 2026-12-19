@@ -65,6 +65,12 @@
         "default": true,
         "description": "Adds an occupancy sensor, occupied while the battery is below 10 % and not charging — to start an automation."
       },
+      "repeat": {
+        "title": "Repeat",
+        "type": "boolean",
+        "default": false,
+        "description": "Starts the tonie over each time it has played to its end."
+      },
       "sleepTimerMinutes": {
         "title": "Sleep Timer length",
         "description": "How long the Sleep Timer switch runs; empty: the length set in the tonies app",

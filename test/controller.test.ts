@@ -271,3 +271,27 @@ test('starting over puts the chapter light at the start at once', async () => {
   assert.equal(box.state.ended, false);
   assert.equal(chapterPercent(box.state.chapter, box.state.chapters, box.state.ended), 1);
 });
+
+test('repeat starts the tonie over once it has played to its end', async () => {
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.repeat = true;
+  box.apply({ figure: true, chapters: 3, chapter: 3, playing: true, ended: false });
+  box.apply({ ended: true, playing: false });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(client.sent.map((s) => s.command.payload), [{ action: 'restart' }]);
+  assert.equal(box.state.chapter, 1);
+  assert.equal(box.state.ended, false);
+});
+
+test('repeat leaves a tonie alone that was at its end before, or with repeat off', async () => {
+  const client = new FakeClient();
+  const atStart = new BoxController('b1', client);
+  atStart.repeat = true;
+  atStart.apply({ figure: true, chapters: 3, chapter: 3, ended: true });
+  const off = new BoxController('b2', client);
+  off.apply({ figure: true, chapters: 3, chapter: 3, playing: true, ended: false });
+  off.apply({ ended: true, playing: false });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(client.sent, []);
+});

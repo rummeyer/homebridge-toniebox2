@@ -11,6 +11,7 @@ test('account and every control by default; boxes from an older config are ignor
     password: 'p',
     ...ALL,
     settings: {},
+    repeat: false,
   });
 });
 
@@ -22,6 +23,7 @@ test('controls switched off stay off, only by false', () => {
     skipButtons: false,
     onlineSensor: false,
     settings: {},
+    repeat: false,
   });
 });
 
@@ -65,4 +67,10 @@ test('a setting the settings page unset is null: as if left out', () => {
   assert.deepEqual(config.settings, {});
   assert.equal(config.sleepTimerMinutes, undefined);
   assert.equal(config.alarm, undefined);
+});
+
+test('repeat is off unless set', () => {
+  assert.equal(parseConfig({}).repeat, false);
+  assert.equal(parseConfig({ repeat: 'yes' }).repeat, false);
+  assert.equal(parseConfig({ repeat: true }).repeat, true);
 });

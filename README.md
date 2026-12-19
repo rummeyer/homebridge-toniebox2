@@ -204,6 +204,7 @@ In `config.json`:
 | `alarmSwitch` | `true` | The switch *Alarm*, with an alarm time set |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 | `batterySensor` | `true` | The occupancy sensor *Battery Low* |
+| `repeat` | `false` | Starts the tonie over each time it has played to its end |
 
 Without an account there are no boxes, and the log says so.
 

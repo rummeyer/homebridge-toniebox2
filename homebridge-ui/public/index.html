@@ -63,6 +63,17 @@
       <div id="tb-controls"></div>
     </div>
   </div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="card-title">Playback</h5>
+      <div class="form-check mb-0">
+        <input class="form-check-input" id="tb-repeat" type="checkbox">
+        <label class="form-check-label" for="tb-repeat">Repeat</label>
+        <div class="tb-hint">Starts the tonie over each time it has played to its end.</div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="card mb-3 tb-hidden" data-pane="box">
@@ -298,6 +309,14 @@
 
     // What is exposed to HomeKit.
     const controls = document.getElementById('tb-controls');
+    // Repeat: off unless ticked.
+    const repeat = document.getElementById('tb-repeat');
+    repeat.checked = config.repeat === true;
+    repeat.addEventListener('change', () => {
+      config.repeat = repeat.checked;
+      changed();
+    });
+
     for (const control of CONTROLS) {
       const id = `tb-${control.key}`;
       const tick = element('input', { type: 'checkbox', className: 'form-check-input', id, checked: config[control.key] !== false });

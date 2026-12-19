@@ -51,6 +51,8 @@ export interface PlatformConfig extends Controls {
   sleepTimerMinutes?: number;
   /** The wake-up alarm the Alarm switch sets, if a time is given. */
   alarm?: AlarmConfig;
+  /** Starts the tonie over each time it has played to its end. Off unless set. */
+  repeat: boolean;
 }
 
 /** When and how the box wakes: the next time of day `time` (HH:MM), as set. */
@@ -84,6 +86,7 @@ export function parseConfig(raw: Record<string, unknown>): PlatformConfig {
     password,
     ...controls,
     settings,
+    repeat: raw.repeat === true,
     ...(sleepTimerMinutes ? { sleepTimerMinutes } : {}),
     ...(alarm ? { alarm } : {}),
   };

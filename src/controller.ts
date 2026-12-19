@@ -1,4 +1,5 @@
 import type { BoxState, TonieClient } from './client.ts';
+import { errorMessage } from './client.ts';
 import type { AlarmConfig } from './config.ts';
 import { secondsUntil } from './config.ts';
 import { storyPercent, storyPlace } from './lengths.ts';
@@ -141,6 +142,10 @@ export class BoxController {
    * showed — after a restart, the tonie still on the box — rather than 1 % for a moment.
    */
   countingChapters = false;
+  /** Starts the tonie over each time it has played to its end: the setting repeat. */
+  repeat = false;
+  /** Where a failure is told that no one waits for: starting over to repeat. */
+  warn: (message: string) => void = () => {};
   /** The time now, epoch ms: another in the tests. */
   now: () => number = () => Date.now();
 
@@ -168,6 +173,8 @@ export class BoxController {
     const place = this.position(now);
     const chapterBefore = this.state.chapter;
     const endsBefore = this.state.chapterEndsAt;
+    // Played to its end, as the box tells it: not a tonie already at its end when the plugin started.
+    const endedNow = change.ended === true && this.state.ended === false && !this.placing;
     Object.assign(this.state, change);
     // The chapter started again — the box's "previous" does so, as a CD player — or moved back
     // within it: it now ends later than it would have. The light may go back with it.
@@ -201,6 +208,9 @@ export class BoxController {
     }
     this.tick();
     this.onChange(this.state);
+    if (endedNow && this.repeat && this.state.figure !== false) {
+      this.restart().catch((error: unknown) => this.warn(`Could not start the tonie over to repeat it: ${errorMessage(error)}`));
+    }
   }
 
   /**
