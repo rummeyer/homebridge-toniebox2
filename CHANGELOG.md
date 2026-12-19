@@ -6,6 +6,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-19
+
 ### Added
 
 - **Repeat for at most 2–5 hours** (3 unless set) after anyone last did
@@ -237,6 +239,7 @@ cloud as the tonies app talks to it.
   over once it stands. Reconnects with a growing pause; a box counts as offline
   only after 30 seconds without a connection.
 
+[1.7.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.7.0
 [1.6.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.6.0
 [1.3.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.3.0
 [1.2.0]: https://github.com/rummeyer/homebridge-toniebox2/releases/tag/v1.2.0
