@@ -75,7 +75,7 @@ plugin never names them again.
 | In HomeKit | |
 |---|---|
 | **Light *Volume*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume. Set, it snaps to the box's nearest step |
-| **Light *Chapter*** | Its brightness is how far the story is, by time: it moves on as the tonie plays, and stays while it is paused. The chapter lengths are learned while listening — the box tells the length of the chapter it plays; a chapter not heard yet counts as long as those heard are on average, so the light gets exact once a story has been heard through; a length learned that makes the estimate smaller holds the light until the place has caught up, rather than sending it back. No more is asked of the cloud for it. At least 1 % (the Home app shows no light on at 0 %), at most 99 % while playing — 100 % only once the tonie has played to its end, so an automation at 100 % (start over, say) never cuts off the last chapter. Slide it to jump to the beginning of the chapter that place of the story is in — the box starts a chapter only from its beginning; within the chapter playing, nothing happens, rather than starting it again. 100 % jumps to the last chapter. Before a length is known it goes by chapters, each where it starts (chapter 8 of 14 50 %), and sliding jumps to the chapter nearest. On and off play and pause |
+| **Light *Chapter*** | Its brightness is how far the story is, by time: it moves on as the tonie plays, and stays while it is paused. The chapter lengths are learned while listening — the box tells the length of the chapter it plays; a chapter not heard yet counts as long as those heard are on average, so the light gets exact once a story has been heard through; a length learned that makes the estimate smaller holds the light until the place has caught up, rather than sending it back. No more is asked of the cloud for it. At least 1 % (the Home app shows no light on at 0 %), at most 99 % while playing — 100 % only once the tonie has played to its end, so an automation at 100 % (start over, say) never cuts off the last chapter; the setting *Repeat* does so without one. Slide it to jump to the beginning of the chapter that place of the story is in — the box starts a chapter only from its beginning; within the chapter playing, nothing happens, rather than starting it again. 100 % jumps to the last chapter. Before a length is known it goes by chapters, each where it starts (chapter 8 of 14 50 %), and sliding jumps to the chapter nearest. On and off play and pause |
 | **Switch *Playback*** | On while the box plays: a tonie on it, not paused, not at its end. Off pauses, on plays |
 | **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set under [Box settings](#box-settings) — else the length set in the tonies app — off stops it |
 | **Switch *Alarm*** | On while the wake-up alarm is set. On sets it for the next alarm time under [Box settings](#box-settings) — tonight's 7:00 tomorrow morning — off clears it. Only with an alarm time |
@@ -185,6 +185,10 @@ The plugin has a settings page of its own in the Homebridge UI, in two tabs.
 *Volume*, *Playback*, *Tonie* and the battery always; the rest each with an
 *Expose …* box. A control turned off disappears at the next restart, and its
 automations with it.
+
+Under *Playback*, **Repeat** (off by default) starts the tonie over each time
+it has played to its end — for a story to fall asleep to that does not stop.
+A tonie already at its end when Homebridge starts is left as it is.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-dark.png">
