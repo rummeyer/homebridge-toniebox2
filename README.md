@@ -188,7 +188,7 @@ automations with it.
 
 Under *Playback*, **Repeat** (off by default) starts the tonie over each time
 it has played to its end — for a story to fall asleep to that does not stop.
-It does so for at most **2 to 5 hours** (3 unless set) after anyone last did
+It does so for at most **1 to 5 hours** (3 unless set) after anyone last did
 something with the box: a command from HomeKit, a tonie put on, a chapter
 skipped, play or the volume at the box. When that time is up, a tonie that
 was started over is paused where it is, without playing to its end first.
@@ -213,7 +213,7 @@ In `config.json`:
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 | `batterySensor` | `true` | The occupancy sensor *Battery Low* |
 | `repeat` | `false` | Starts the tonie over each time it has played to its end |
-| `repeatHours` | `3` | 2–5: how long after the last interaction *Repeat* still starts it over |
+| `repeatHours` | `3` | 1–5: how long after the last interaction *Repeat* still starts it over |
 
 Without an account there are no boxes, and the log says so.
 

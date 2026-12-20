@@ -77,10 +77,11 @@ test('repeat is off unless set', () => {
   assert.equal(parseConfig({ repeat: true }).repeat, true);
 });
 
-test('repeat hours are 2 to 5, else 3', () => {
+test('repeat hours are 1 to 5, else 3', () => {
   assert.equal(parseConfig({}).repeatHours, 3);
   assert.equal(parseConfig({ repeatHours: 5 }).repeatHours, 5);
   assert.equal(parseConfig({ repeatHours: '2' }).repeatHours, 2);
-  assert.equal(parseConfig({ repeatHours: 1 }).repeatHours, 3);
+  assert.equal(parseConfig({ repeatHours: 1 }).repeatHours, 1);
+  assert.equal(parseConfig({ repeatHours: 0 }).repeatHours, 3);
   assert.equal(parseConfig({ repeatHours: 8 }).repeatHours, 3);
 });

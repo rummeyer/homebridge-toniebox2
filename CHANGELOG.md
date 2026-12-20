@@ -6,6 +6,13 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-20
+
+### Added
+
+- **Repeat for 1 hour**: a new choice beside 2–5 hours. A tonie always
+  plays through at least once, however long it is.
+
 ## [1.7.1] - 2026-12-20
 
 ### Fixed

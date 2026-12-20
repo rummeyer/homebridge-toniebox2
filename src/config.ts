@@ -38,8 +38,8 @@ export const BOX_SETTINGS: readonly (keyof BoxSettings)[] = [
   'bedtimeLightringBrightness',
 ];
 
-/** How long repeat may run after the last interaction, in hours: within the first hour few tonies end. */
-export const REPEAT_HOURS = [2, 3, 4, 5] as const;
+/** How long repeat may run after the last interaction, in hours: a tonie plays through at least once. */
+export const REPEAT_HOURS = [1, 2, 3, 4, 5] as const;
 
 /** Repeat's limit unless set. */
 export const DEFAULT_REPEAT_HOURS = 3;
