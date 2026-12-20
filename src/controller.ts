@@ -159,6 +159,8 @@ export class BoxController {
   private interactionAt: number | undefined;
   /** When repeat last started the tonie over: what the box tells next comes from that. */
   private repeatedAt: number | undefined;
+  /** Pauses a tonie repeat started over once repeatMs have passed since the last interaction. */
+  private repeatTimer: ReturnType<typeof setTimeout> | undefined;
   /** Where a failure is told that no one waits for: starting over to repeat. */
   warn: (message: string) => void = () => {};
   /** Where what the plugin does of its own is told: repeating, or no more. */
@@ -272,6 +274,42 @@ export class BoxController {
     this.repeatedAt = now;
     this.info('Repeat: played to its end, started over.');
     this.startOver().catch((error: unknown) => this.warn(`Could not start the tonie over to repeat it: ${errorMessage(error)}`));
+    this.armRepeatStop(now);
+  }
+
+  /** Waits until repeatMs have passed since the last interaction, to pause the tonie repeated. */
+  private armRepeatStop(now: number): void {
+    clearTimeout(this.repeatTimer);
+    this.repeatTimer = undefined;
+    if (this.repeatMs === undefined || this.interactionAt === undefined) {
+      return;
+    }
+    this.repeatTimer = setTimeout(() => this.repeatStop(), Math.max(0, this.interactionAt + this.repeatMs - now));
+    this.repeatTimer.unref?.();
+  }
+
+  /**
+   * Repeat's hours are up: the tonie, started over since the last interaction, is paused — not
+   * played to its end. An interaction since then: the hours run anew from it.
+   */
+  private repeatStop(): void {
+    this.repeatTimer = undefined;
+    const now = this.now();
+    if (!this.repeat || this.repeatMs === undefined || this.interactionAt === undefined || this.repeatedAt === undefined || this.repeatedAt < this.interactionAt) {
+      return;
+    }
+    if (now - this.interactionAt < this.repeatMs) {
+      this.armRepeatStop(now);
+      return;
+    }
+    if (this.state.playing !== true) {
+      return;
+    }
+    this.info(`Repeat: paused — ${Math.round(this.repeatMs / 3_600_000)} h since the last interaction.`);
+    this.client
+      .send(this.id, playbackCommand('pause'))
+      .then(() => this.apply({ playing: false }))
+      .catch((error: unknown) => this.warn(`Could not pause the tonie repeated: ${errorMessage(error)}`));
   }
 
   /**
@@ -518,9 +556,10 @@ export class BoxController {
     this.alarmOnBox = pending.on;
   }
 
-  /** Stops waiting to set an alarm, at shutdown. */
+  /** Stops waiting to set an alarm or to pause a repeat, at shutdown. */
   close(): void {
     clearTimeout(this.alarmTimer);
+    clearTimeout(this.repeatTimer);
     clearInterval(this.ticker);
     this.ticker = undefined;
   }

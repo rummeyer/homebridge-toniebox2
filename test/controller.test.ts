@@ -379,3 +379,47 @@ test('another tonie starts repeat\'s hours anew', async () => {
   await end();
   assert.equal(restarts(client), 1);
 });
+
+test('repeat pauses the tonie once its hours are up, not at its end', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.repeat = true;
+  box.repeatMs = 2 * 3_600_000;
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const pauses = () => client.sent.filter((s) => (s.command.payload as { action?: string }).action === 'pause').length;
+  box.apply({ figure: true, contentId: 7, chapters: 3, chapter: 3, playing: true, ended: false });
+  t.mock.timers.tick(3_600_000);
+  box.apply({ ended: true, playing: false });
+  await settle();
+  box.apply({ chapter: 1, playing: true, ended: false });
+  t.mock.timers.tick(3_600_000 - 1000);
+  await settle();
+  assert.equal(pauses(), 0, 'not yet');
+  t.mock.timers.tick(1000);
+  await settle();
+  assert.equal(pauses(), 1, 'two hours since the tonie was put on');
+  assert.equal(box.state.playing, false);
+  box.close();
+});
+
+test('an interaction after starting over moves the pause on', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.repeat = true;
+  box.repeatMs = 2 * 3_600_000;
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const pauses = () => client.sent.filter((s) => (s.command.payload as { action?: string }).action === 'pause').length;
+  box.apply({ figure: true, contentId: 7, chapters: 3, chapter: 3, playing: true, ended: false });
+  t.mock.timers.tick(3_600_000);
+  box.apply({ ended: true, playing: false });
+  await settle();
+  box.apply({ chapter: 1, playing: true, ended: false });
+  t.mock.timers.tick(1_800_000);
+  await box.setVolume(40);
+  t.mock.timers.tick(1_800_000);
+  await settle();
+  assert.equal(pauses(), 0, 'the volume set: the hours run anew, no repeat since');
+  box.close();
+});

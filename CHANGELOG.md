@@ -6,6 +6,14 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-20
+
+### Fixed
+
+- **Repeat stops when its hours are up**: a tonie that was started over is
+  paused at that time. Before, it played on to its end first, up to a full
+  run longer than set.
+
 ## [1.7.0] - 2026-12-19
 
 ### Added
