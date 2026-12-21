@@ -373,6 +373,24 @@ test('a chapter skipped at the box is an interaction, one played through is not'
   assert.equal(restarts(skipped.client), 1, 'skipped: hours anew');
 });
 
+test('the end, told with the first chapter, is no interaction', async () => {
+  const { client, box, advance } = repeating(2);
+  const endAtFirst = async () => {
+    box.apply({ ended: true, playing: false, chapter: 1 });
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  advance(3_600_000);
+  await endAtFirst();
+  assert.equal(restarts(client), 1);
+  box.apply({ chapter: 1, playing: true, ended: false });
+  box.apply({ chapter: 2 });
+  box.apply({ chapter: 3 });
+  advance(3_600_000);
+  await endAtFirst();
+  assert.equal(restarts(client), 1, 'two hours since the tonie was put on: no more');
+  box.close();
+});
+
 test('another tonie starts repeat\'s hours anew', async () => {
   const { client, box, advance, end } = repeating(2);
   advance(3 * 3_600_000);

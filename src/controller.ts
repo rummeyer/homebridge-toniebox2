@@ -251,7 +251,8 @@ export class BoxController {
     if (change.playing === true && s.playing === false) {
       return 'play at the box';
     }
-    if (change.chapter !== undefined && s.chapter !== undefined && change.chapter !== s.chapter) {
+    // Played to its end: the box tells it with the first chapter (21.12.2026: 25 to 1, ended) — no skip.
+    if (change.chapter !== undefined && s.chapter !== undefined && change.chapter !== s.chapter && change.ended !== true) {
       if (change.chapter !== s.chapter + 1) {
         return `chapter ${s.chapter} to ${change.chapter} at the box`;
       }

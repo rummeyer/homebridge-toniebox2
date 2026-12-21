@@ -6,6 +6,14 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-21
+
+### Fixed
+
+- **Repeat stops after its hours**: the box tells a tonie's end together with
+  its first chapter, which counted as a chapter skipped at the box — so each
+  end restarted repeat's hours, and the tonie never stopped.
+
 ## [1.8.2] - 2026-12-21
 
 ### Fixed
