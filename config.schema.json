@@ -73,7 +73,7 @@
       },
       "repeatHours": {
         "title": "Repeat for at most",
-        "description": "Repeat starts the tonie over until this long after anyone last did something with the box: a tonie put on, a chapter skipped, play, the volume.",
+        "description": "Repeat starts the tonie over until this long after anyone last did something with the box: a tonie put on, a chapter skipped, play. Not the volume.",
         "type": "integer",
         "default": 3,
         "oneOf": [

@@ -347,9 +347,10 @@ test('an interaction starts repeat\'s hours anew', async () => {
   advance(90 * 60_000);
   box.apply({ volumeLevel: 4 });
   box.apply({ volumeLevel: 5 });
+  await box.setVolume(30);
   advance(90 * 60_000);
   await end();
-  assert.equal(restarts(client), 2, 'the volume at the box counts');
+  assert.equal(restarts(client), 1, 'the volume does not count, at the box or from HomeKit');
 });
 
 test('a chapter skipped at the box is an interaction, one played through is not', async () => {
@@ -417,9 +418,9 @@ test('an interaction after starting over moves the pause on', async (t) => {
   await settle();
   box.apply({ chapter: 1, playing: true, ended: false });
   t.mock.timers.tick(1_800_000);
-  await box.setVolume(40);
+  await box.next();
   t.mock.timers.tick(1_800_000);
   await settle();
-  assert.equal(pauses(), 0, 'the volume set: the hours run anew, no repeat since');
+  assert.equal(pauses(), 0, 'next chapter from HomeKit: the hours run anew, no repeat since');
   box.close();
 });

@@ -152,7 +152,7 @@ export class BoxController {
   repeat = false;
   /**
    * How long after the last interaction — a command from HomeKit, a tonie put on, a chapter
-   * skipped, play or the volume at the box — repeat still starts the tonie over; none: always.
+   * skipped or play at the box; not the volume — repeat still starts the tonie over; none: always.
    */
   repeatMs: number | undefined;
   /** When someone last did something with the box, epoch ms: from then, repeat runs for repeatMs. */
@@ -250,9 +250,6 @@ export class BoxController {
     }
     if (change.playing === true && s.playing === false) {
       return 'play at the box';
-    }
-    if (change.volumeLevel !== undefined && s.volumeLevel !== undefined && change.volumeLevel !== s.volumeLevel) {
-      return `volume at the box, step ${s.volumeLevel} to ${change.volumeLevel}`;
     }
     if (change.chapter !== undefined && s.chapter !== undefined && change.chapter !== s.chapter) {
       if (change.chapter !== s.chapter + 1) {
@@ -439,7 +436,6 @@ export class BoxController {
 
   /** Sets the volume to the step nearest a percentage; while the box sleeps, once it wakes. */
   async setVolume(percent: number): Promise<void> {
-    this.interacted('HomeKit: volume');
     const level = this.scale.levelFor(clampPercent(percent));
     this.pendingLevel = level;
     try {

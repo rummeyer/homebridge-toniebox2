@@ -6,6 +6,14 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-21
+
+### Fixed
+
+- **The volume no longer restarts repeat's hours**, at the box or from
+  HomeKit: a child turning the volume down at night kept the story going
+  past the hours set.
+
 ## [1.8.1] - 2026-12-21
 
 ### Changed
