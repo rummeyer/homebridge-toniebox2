@@ -6,6 +6,14 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-21
+
+### Changed
+
+- **Repeat tells what restarts its hours**: with repeat on, the log names each
+  interaction that counted — at the box (volume, play, a chapter skipped,
+  another tonie) or from HomeKit — to see why a tonie played on.
+
 ## [1.8.0] - 2026-12-20
 
 ### Added

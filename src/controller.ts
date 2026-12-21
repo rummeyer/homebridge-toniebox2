@@ -192,8 +192,9 @@ export class BoxController {
     const place = this.position(now);
     const chapterBefore = this.state.chapter;
     const endsBefore = this.state.chapterEndsAt;
-    if (!this.placing && (this.repeatedAt === undefined || now - this.repeatedAt > REPEAT_QUIET_MS) && this.isInteraction(change, place)) {
-      this.interactionAt = now;
+    const interaction = !this.placing && (this.repeatedAt === undefined || now - this.repeatedAt > REPEAT_QUIET_MS) ? this.isInteraction(change, place) : undefined;
+    if (interaction !== undefined) {
+      this.interacted(interaction, now);
     }
     // Played to its end, as the box tells it: not a tonie already at its end when the plugin started.
     const endedNow = change.ended === true && this.state.ended === false && !this.placing;
@@ -239,29 +240,37 @@ export class BoxController {
    * What the box tells that someone did at it: another tonie, play again, the volume, a chapter
    * skipped or jumped to — not one played through to the next.
    */
-  private isInteraction(change: BoxState, place: number): boolean {
+  private isInteraction(change: BoxState, place: number): string | undefined {
     const s = this.state;
     if (change.contentId !== undefined && change.contentId !== s.contentId) {
-      return true;
+      return 'another content on the box';
     }
     if (change.figure === true && s.figure === false) {
-      return true;
+      return 'a tonie put on';
     }
     if (change.playing === true && s.playing === false) {
-      return true;
+      return 'play at the box';
     }
     if (change.volumeLevel !== undefined && s.volumeLevel !== undefined && change.volumeLevel !== s.volumeLevel) {
-      return true;
+      return `volume at the box, step ${s.volumeLevel} to ${change.volumeLevel}`;
     }
     if (change.chapter !== undefined && s.chapter !== undefined && change.chapter !== s.chapter) {
-      return change.chapter !== s.chapter + 1 || (s.chapterLength !== undefined && place < s.chapterLength - SKIPPED_MS);
+      if (change.chapter !== s.chapter + 1) {
+        return `chapter ${s.chapter} to ${change.chapter} at the box`;
+      }
+      if (s.chapterLength !== undefined && place < s.chapterLength - SKIPPED_MS) {
+        return `chapter ${s.chapter} skipped at the box, ${Math.round((s.chapterLength - place) / 1000)} s before its end`;
+      }
     }
-    return false;
+    return undefined;
   }
 
-  /** Someone did something with the box, by HomeKit: repeat runs on from now. */
-  private interacted(): void {
-    this.interactionAt = this.now();
+  /** Someone did something with the box: repeat runs on from now — told, with repeat on, to see what counted. */
+  private interacted(what: string, now = this.now()): void {
+    this.interactionAt = now;
+    if (this.repeat) {
+      this.info(`Repeat: ${what} — its hours run anew from now.`);
+    }
   }
 
   /** The tonie played to its end, repeat on: over again, unless repeatMs have passed since the last interaction. */
@@ -423,14 +432,14 @@ export class BoxController {
   }
 
   async setPlaying(playing: boolean): Promise<void> {
-    this.interacted();
+    this.interacted(`HomeKit: ${playing ? 'play' : 'pause'}`);
     await this.client.send(this.id, playbackCommand(playing ? 'start' : 'pause'));
     this.apply({ playing });
   }
 
   /** Sets the volume to the step nearest a percentage; while the box sleeps, once it wakes. */
   async setVolume(percent: number): Promise<void> {
-    this.interacted();
+    this.interacted('HomeKit: volume');
     const level = this.scale.levelFor(clampPercent(percent));
     this.pendingLevel = level;
     try {
@@ -473,7 +482,7 @@ export class BoxController {
    * unknown.
    */
   async setChapterPercent(percent: number): Promise<void> {
-    this.interacted();
+    this.interacted('HomeKit: chapter light');
     const chapters = this.state.chapters;
     if (!chapters) {
       throw new Error('the number of chapters is not known');
@@ -497,7 +506,7 @@ export class BoxController {
 
   /** Starts the sleep timer — in place of an alarm set — or stops it; an alarm it leaves. */
   async setSleepTimer(on: boolean): Promise<void> {
-    this.interacted();
+    this.interacted(`HomeKit: sleep timer ${on ? 'on' : 'off'}`);
     if (!on && this.state.alarm) {
       this.apply({ sleepTimer: false });
       return;
@@ -570,7 +579,7 @@ export class BoxController {
    * later, and the light stayed where it was until then.
    */
   async restart(): Promise<void> {
-    this.interacted();
+    this.interacted('HomeKit: start over');
     await this.startOver();
   }
 
@@ -582,7 +591,7 @@ export class BoxController {
 
   /** The next chapter, shown at once from its beginning: the box tells it a second or two later. */
   async next(): Promise<void> {
-    this.interacted();
+    this.interacted('HomeKit: next chapter');
     await this.client.send(this.id, playbackCommand('next'));
     const { chapter, chapters } = this.state;
     if (chapter && (!chapters || chapter < chapters)) {
@@ -598,7 +607,7 @@ export class BoxController {
    * length, the box's own, as it does it.
    */
   async previous(): Promise<void> {
-    this.interacted();
+    this.interacted('HomeKit: previous chapter');
     const { chapter, chapterLength } = this.state;
     if (!chapter || !chapterLength) {
       await this.client.send(this.id, playbackCommand('prev'));
