@@ -207,7 +207,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     if (this.config.sleepTimerMinutes) {
       controller.sleepTimerSeconds = this.config.sleepTimerMinutes * 60;
     }
-    controller.keepOnline = this.config.keepOnline;
+    controller.keepAwake = this.config.keepAwake;
     controller.places = this.places;
     controller.repeat = this.config.repeat;
     controller.repeatMs = this.config.repeatHours * 3_600_000;

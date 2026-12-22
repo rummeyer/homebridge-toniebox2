@@ -1,6 +1,6 @@
 import type { BoxState, TonieClient } from './client.ts';
 import { errorMessage } from './client.ts';
-import type { AlarmConfig } from './config.ts';
+import type { AlarmConfig, KeepAwake } from './config.ts';
 import { secondsUntil } from './config.ts';
 import { storyPercent, storyPlace } from './lengths.ts';
 import type { Places } from './places.ts';
@@ -27,8 +27,8 @@ export const PROGRESS_TICK_MS = 5000;
 /** How long after starting over to repeat what the box tells comes from that, not from someone at it. */
 export const REPEAT_QUIET_MS = 30_000;
 
-/** How often a box that plays nothing is told to pause, to keep it online: it switches off after five minutes. */
-export const KEEP_ONLINE_MS = 4 * 60_000;
+/** How often a box that plays nothing is kept awake: it switches off five minutes after its last use. */
+export const KEEP_AWAKE_MS = 4 * 60_000;
 
 /** How long the box has to tell the chapter a tonie is to go on at, before it is asked again. */
 export const RESUME_RETRY_MS = 5000;
@@ -179,9 +179,11 @@ export class BoxController {
   private repeatedAt: number | undefined;
   /** Pauses a tonie repeat started over once repeatMs have passed since the last interaction. */
   private repeatTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Keeps the box from switching itself off while it plays nothing: the setting keepOnline. */
-  keepOnline = false;
-  /** Runs while the box is kept online. */
+  /** Keeps the box from switching itself off while it plays nothing: the setting keepAwake. */
+  keepAwake: KeepAwake = 'off';
+  /** Set once keeping the box awake failed: said once, until it works again. */
+  private keepFailed = false;
+  /** Runs while the box is kept awake. */
   private keeper: NodeJS.Timeout | undefined;
   /** Since when the box, awake, plays nothing, epoch ms; none while it plays. */
   private idleSince: number | undefined;
@@ -267,7 +269,7 @@ export class BoxController {
       this.idleSince = now;
     }
     this.tick();
-    this.keepAwake();
+    this.checkAwake(wasPlaying);
     this.onChange(this.state);
     this.followPlace(change);
     if (endedNow && this.repeat && this.state.figure !== false) {
@@ -529,21 +531,36 @@ export class BoxController {
   }
 
   /**
-   * While the box is online and plays nothing, tells it to pause every KEEP_ONLINE_MS: it does
-   * nothing then, but was heard from. Not with the battery low and no charger: it may sleep.
+   * Keeps the box awake while it is online and plays nothing: on its charger only, or always —
+   * then not with the battery low and no charger. At once too, unless it just stopped playing:
+   * it may have been idle for minutes when its charger is plugged in or the plugin starts.
    */
-  private keepAwake(): void {
+  private checkAwake(justPlayed: boolean): void {
     const s = this.state;
-    const wanted = this.keepOnline && s.online === true && s.playing !== true && !isLow(s);
+    const allowed = this.keepAwake === 'always' ? !isLow(s) : this.keepAwake === 'charging' && s.charging === true;
+    const wanted = allowed && s.online === true && s.playing !== true;
     if (wanted && !this.keeper) {
-      this.keeper = setInterval(() => {
-        // Not sent: tried again the next time.
-        this.client.send(this.id, playbackCommand('pause')).catch(() => {});
-      }, KEEP_ONLINE_MS);
+      this.keeper = setInterval(() => void this.holdAwake(), KEEP_AWAKE_MS);
       this.keeper.unref?.();
+      if (!justPlayed) {
+        void this.holdAwake();
+      }
     } else if (!wanted && this.keeper) {
       clearInterval(this.keeper);
       this.keeper = undefined;
+    }
+  }
+
+  /** Keeps the box awake once; a failure is said once, and tried again the next time. */
+  private async holdAwake(): Promise<void> {
+    try {
+      await this.client.keepAwake?.(this.id);
+      this.keepFailed = false;
+    } catch (error) {
+      if (!this.keepFailed) {
+        this.keepFailed = true;
+        this.warn(`Could not keep the box awake: ${errorMessage(error)}`);
+      }
     }
   }
 

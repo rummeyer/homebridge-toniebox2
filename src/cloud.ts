@@ -78,6 +78,8 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   private boxIds: string[];
   /** A box's ID (normalized) → the ID as the cloud writes it. */
   private readonly wireIds = new Map<string, string>();
+  /** A box's ID (normalized) → its path in the tonies API. */
+  private readonly paths = new Map<string, string>();
   private discovered = false;
 
   constructor(options: CloudOptions) {
@@ -127,6 +129,25 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
     await this.client.publishAsync(wireTopic(this.wireId(boxId), command.topic), JSON.stringify(command.payload), {
       qos: 0,
     });
+  }
+
+  /**
+   * Writes the brightness of the box's light ring back as it is: the one thing known that the
+   * box counts as use and that is neither heard nor seen. Read first, each time: it may have
+   * been changed in the tonies app.
+   */
+  async keepAwake(boxId: string): Promise<void> {
+    const path = this.paths.get(normalizeBoxId(boxId));
+    if (!path) {
+      throw new Error('the box is not in the list of the account');
+    }
+    const token = await this.options.token();
+    const { lightringBrightness } = currentSettings(((await this.api(path, token)) ?? {}) as Record<string, unknown>);
+    if (lightringBrightness === undefined) {
+      throw new Error('the account tells no brightness of its light ring');
+    }
+    await this.api(path, token, 'PATCH', { lightringBrightness });
+    this.options.log.debug(`Keep awake: light ring brightness written back, ${lightringBrightness} %.`);
   }
 
   /**
@@ -214,6 +235,9 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
         for (const raw of Array.isArray(boxes) ? boxes : []) {
           const box = cloudBox(raw as Record<string, unknown>);
           if (box) {
+            if (typeof raw.id === 'string') {
+              this.paths.set(normalizeBoxId(box.mac), `households/${encodeURIComponent(household.id)}/tonieboxes/${encodeURIComponent(raw.id)}`);
+            }
             box.settings = await this.applySettings(household.id, raw as Record<string, unknown>, box.name, token);
             found.push(box);
           } else {

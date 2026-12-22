@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 
-import { BoxController, chapterAt, chapterPercent, clampPercent, KEEP_ONLINE_MS, MAX_ALARM_S, VolumeScale } from '../src/controller.ts';
+import { BoxController, chapterAt, chapterPercent, clampPercent, KEEP_AWAKE_MS, MAX_ALARM_S, VolumeScale } from '../src/controller.ts';
 import { UnavailableClient } from '../src/client.ts';
 import { volumeCommand } from '../src/topics.ts';
 import { FakeClient } from './fake-client.ts';
@@ -443,39 +443,79 @@ test('an interaction after starting over moves the pause on', async (t) => {
   box.close();
 });
 
-test('keep box online: told to pause while it is online and plays nothing, else left alone', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+/** A client that counts how often a box is kept awake. */
+function awakeSetup(mode: 'off' | 'charging' | 'always') {
   const client = new FakeClient();
+  let held = 0;
+  let fails = false;
+  Object.assign(client, {
+    keepAwake: async () => {
+      held++;
+      if (fails) throw new Error('503');
+    },
+  });
   const box = new BoxController('b1', client);
-  box.keepOnline = true;
-  const sent = (times: number) => {
-    client.sent.length = 0;
-    t.mock.timers.tick(KEEP_ONLINE_MS * times);
-    return client.sent.map((s) => s.command.payload.action);
+  box.keepAwake = mode;
+  /** How often while `act` and then `times` rounds pass. */
+  const count = (t: TestContext, act: () => void, times: number) => {
+    held = 0;
+    act();
+    t.mock.timers.tick(KEEP_AWAKE_MS * times);
+    return held;
   };
-  box.apply({ online: true, playing: true, battery: 50 });
-  assert.deepEqual(sent(3), [], 'playing');
-  box.apply({ playing: false });
-  assert.deepEqual(sent(2), ['pause', 'pause']);
-  box.apply({ battery: 9, charging: false });
-  assert.deepEqual(sent(2), [], 'battery low');
-  box.apply({ charging: true });
-  assert.deepEqual(sent(1), ['pause'], 'on its charger');
-  box.apply({ online: false });
-  assert.deepEqual(sent(2), [], 'asleep');
-  box.apply({ online: true });
-  assert.deepEqual(sent(1), ['pause'], 'woken');
-  box.close();
-  assert.deepEqual(sent(2), []);
+  return { box, client, count, fail: (on: boolean) => (fails = on) };
+}
+
+test('keep awake, always: while online and playing nothing, not with the battery low', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { box, client, count } = awakeSetup('always');
+  assert.equal(count(t, () => box.apply({ online: true, playing: true, battery: 50 }), 3), 0, 'playing');
+  assert.equal(count(t, () => box.apply({ playing: false }), 2), 2, 'just stopped: not at once');
+  assert.equal(count(t, () => box.apply({ battery: 9, charging: false }), 2), 0, 'battery low');
+  assert.equal(count(t, () => box.apply({ charging: true }), 1), 2, 'on its charger: at once too');
+  assert.equal(count(t, () => box.apply({ online: false }), 2), 0, 'asleep');
+  assert.equal(count(t, () => box.apply({ online: true }), 1), 2, 'woken');
+  assert.equal(count(t, () => box.close(), 2), 0);
+  assert.equal(client.sent.length, 0, 'no command: nothing starts to play');
 });
 
-test('without keep box online nothing is sent', (t) => {
+test('keep awake, only while charging', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-  const client = new FakeClient();
-  const box = new BoxController('b1', client);
+  const { box, count } = awakeSetup('charging');
+  assert.equal(count(t, () => box.apply({ online: true, playing: false }), 2), 0, 'charging or not is not told yet');
+  assert.equal(count(t, () => box.apply({ battery: 80, charging: false }), 2), 0, 'on its battery');
+  assert.equal(count(t, () => box.apply({ charging: true }), 2), 3, 'plugged in: at once, then every round');
+  assert.equal(count(t, () => box.apply({ charging: false }), 2), 0, 'unplugged');
+  box.close();
+});
+
+test('keep awake off: left alone, on its charger too', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { box, count } = awakeSetup('off');
+  assert.equal(count(t, () => box.apply({ online: true, playing: false, charging: true }), 3), 0);
+  box.close();
+});
+
+test('keep awake: a failure is said once, until it works again', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { box, count, fail } = awakeSetup('always');
+  const warnings: string[] = [];
+  box.warn = (m) => warnings.push(m);
+  const round = async () => {
+    count(t, () => {}, 1);
+    await new Promise((r) => setImmediate(r));
+  };
+  fail(true);
   box.apply({ online: true, playing: false });
-  t.mock.timers.tick(KEEP_ONLINE_MS * 3);
-  assert.equal(client.sent.length, 0);
+  await round();
+  await round();
+  assert.deepEqual(warnings, ['Could not keep the box awake: 503']);
+  fail(false);
+  await round();
+  fail(true);
+  await round();
+  assert.equal(warnings.length, 2);
+  box.close();
 });
 
 test('how long the box has played nothing, from when it stopped', () => {

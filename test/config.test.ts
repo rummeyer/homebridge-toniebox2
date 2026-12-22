@@ -11,7 +11,7 @@ test('account and every control by default; boxes from an older config are ignor
     password: 'p',
     ...ALL,
     settings: {},
-    keepOnline: false,
+    keepAwake: 'off',
     rememberChapter: false,
     repeat: false,
     repeatHours: 3,
@@ -26,7 +26,7 @@ test('controls switched off stay off, only by false', () => {
     skipButtons: false,
     onlineSensor: false,
     settings: {},
-    keepOnline: false,
+    keepAwake: 'off',
     rememberChapter: false,
     repeat: false,
     repeatHours: 3,
@@ -96,7 +96,8 @@ test('remember last chapter is off unless set', () => {
   assert.equal(parseConfig({ rememberChapter: true }).rememberChapter, true);
 });
 
-test('keep box online is off unless set', () => {
-  assert.equal(parseConfig({ keepOnline: 'yes' }).keepOnline, false);
-  assert.equal(parseConfig({ keepOnline: true }).keepOnline, true);
+test('keep awake: off, only while charging or always', () => {
+  assert.equal(parseConfig({ keepAwake: true }).keepAwake, 'off');
+  assert.equal(parseConfig({ keepAwake: 'charging' }).keepAwake, 'charging');
+  assert.equal(parseConfig({ keepAwake: 'always' }).keepAwake, 'always');
 });

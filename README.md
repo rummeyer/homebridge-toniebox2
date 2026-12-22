@@ -186,12 +186,15 @@ The plugin has a settings page of its own in the Homebridge UI, in two tabs.
 *Expose …* box. A control turned off disappears at the next restart, and its
 automations with it.
 
-Under *Playback*, **Keep box online** (off by default) keeps the box from
-switching itself off, which it does after five minutes without playing and
-after which it cannot be reached from HomeKit. While the box is online and plays nothing,
-the plugin tells it to pause every four minutes. That uses more battery, so
-the box is best left on its charger; below 10 % without one, it may switch off.
-A box already off has to be woken at its ear first.
+Under *Playback*, **Keep awake** (off by default) keeps the box from
+switching itself off, which it does five minutes after its last use and
+after which it cannot be reached from HomeKit: **Only while charging**, or
+**Always while on**, which uses more battery and stops below 10 % without a
+charger. While the box is online and plays nothing, the plugin writes the
+brightness of its light ring back unchanged every four minutes; the box counts
+that as use, and it neither sounds nor starts a tonie. A box already off has to
+be woken at its ear first. Found by
+[Storybox Plus](https://github.com/n-schilling/ha-storybox-plus).
 
 **Remember last chapter** (off by default) has a tonie go on at the
 chapter it was last at. The box itself remembers that only for the tonie last
@@ -230,7 +233,7 @@ In `config.json`:
 | `alarmSwitch` | `true` | The switch *Alarm*, with an alarm time set |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 | `batterySensor` | `true` | The occupancy sensor *Battery Low* |
-| `keepOnline` | `false` | Keeps the box from switching itself off after five minutes without playing |
+| `keepAwake` | `off` | `charging` or `always`: keeps the box from switching itself off after five minutes without playing |
 | `rememberChapter` | `false` | A tonie goes on at the chapter it was last at, even if others were on the box since |
 | `repeat` | `false` | Starts the tonie over each time it has played to its end |
 | `repeatHours` | `3` | 1–5: how long after the last interaction *Repeat* still starts it over |

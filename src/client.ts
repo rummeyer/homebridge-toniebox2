@@ -69,6 +69,8 @@ export interface TonieClient extends EventEmitter<ClientEvents> {
   connect(): Promise<void>;
   close(): Promise<void>;
   send(boxId: string, command: Command): Promise<void>;
+  /** Does something the box counts as use, without a sound and without playing: it stays on. */
+  keepAwake?(boxId: string): Promise<void>;
   /** How many chapters a Creative-Tonie of the account has, if it is one. */
   creativeChapters?(tonie: string): Promise<number | undefined>;
 }

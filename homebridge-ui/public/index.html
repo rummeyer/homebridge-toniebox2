@@ -67,10 +67,14 @@
   <div class="card mb-3">
     <div class="card-body">
       <h5 class="card-title">Playback</h5>
-      <div class="form-check mb-3">
-        <input class="form-check-input" id="tb-keepOnline" type="checkbox">
-        <label class="form-check-label" for="tb-keepOnline">Keep box online</label>
-        <div class="tb-hint">Keeps the box from switching itself off after five minutes without playing. Best on its charger: it uses more battery.</div>
+      <div class="mb-3">
+        <label class="form-label" for="tb-keepAwake">Keep awake</label>
+        <select class="form-select" id="tb-keepAwake">
+          <option value="off">Off</option>
+          <option value="charging">Only while charging</option>
+          <option value="always">Always while on</option>
+        </select>
+        <div class="tb-hint">Keeps the box from switching itself off after five minutes without playing. Always uses more battery.</div>
       </div>
       <div class="form-check mb-3">
         <input class="form-check-input" id="tb-rememberChapter" type="checkbox">
@@ -330,8 +334,14 @@
 
     // What is exposed to HomeKit.
     const controls = document.getElementById('tb-controls');
-    // Keep box online, Remember last chapter and Repeat: off unless ticked.
-    for (const key of ['keepOnline', 'rememberChapter']) {
+    const keepAwake = document.getElementById('tb-keepAwake');
+    keepAwake.value = ['charging', 'always'].includes(config.keepAwake) ? config.keepAwake : 'off';
+    keepAwake.addEventListener('change', () => {
+      config.keepAwake = keepAwake.value;
+      changed();
+    });
+    // Remember last chapter and Repeat: off unless ticked.
+    for (const key of ['rememberChapter']) {
       const tick = document.getElementById(`tb-${key}`);
       tick.checked = config[key] === true;
       tick.addEventListener('change', () => {

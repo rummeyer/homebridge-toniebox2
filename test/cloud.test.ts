@@ -227,6 +227,31 @@ test('settings that differ are sent to the box, the rest left alone', async () =
   await cloud.close();
 });
 
+test('keep awake writes the light ring back as the account has it now', async () => {
+  let brightness: number | undefined = 5;
+  const patches: { url: string; body: unknown }[] = [];
+  const box = () => ({ id: 'x', name: 'Kids Room', macAddress: '6c:1d:eb:00:11:22', lightringBrightness: brightness });
+  const fetchFn = (async (url: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') {
+      patches.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response('{}');
+    }
+    if (url.endsWith('/households/h1/tonieboxes')) return new Response(JSON.stringify([box()]));
+    if (url.endsWith('/households/h1/tonieboxes/x')) return new Response(JSON.stringify(box()));
+    return api(url);
+  }) as unknown as typeof fetch;
+  const { cloud } = setup(undefined, fetchFn as unknown as typeof api);
+  await assert.rejects(cloud.keepAwake('6C1DEB001122'), /not in the list/);
+  await cloud.connect();
+  brightness = 40; // changed in the tonies app since
+  await cloud.keepAwake('6C1DEB001122');
+  assert.deepEqual(patches, [{ url: 'https://api.tonie.cloud/v2/households/h1/tonieboxes/x', body: { lightringBrightness: 40 } }]);
+  brightness = undefined;
+  await assert.rejects(cloud.keepAwake('6C1DEB001122'), /no brightness/);
+  assert.equal(patches.length, 1);
+  await cloud.close();
+});
+
 test('no new connection with a token that is not fresh', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const expiry = Date.now() + 300_000;

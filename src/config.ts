@@ -44,6 +44,10 @@ export const REPEAT_HOURS = [1, 2, 3, 4, 5] as const;
 /** Repeat's limit unless set. */
 export const DEFAULT_REPEAT_HOURS = 3;
 
+/** When a box that plays nothing is kept awake: never, only on its charger, or always. */
+export const KEEP_AWAKE = ['off', 'charging', 'always'] as const;
+export type KeepAwake = (typeof KEEP_AWAKE)[number];
+
 /** The sleep timer's lengths the tonies app offers, in minutes. */
 export const SLEEP_TIMER_MINUTES = [5, 15, 30, 45, 60] as const;
 
@@ -58,7 +62,7 @@ export interface PlatformConfig extends Controls {
   /** The wake-up alarm the Alarm switch sets, if a time is given. */
   alarm?: AlarmConfig;
   /** Keeps a box from switching itself off while it plays nothing. Off unless set. */
-  keepOnline: boolean;
+  keepAwake: KeepAwake;
   /** A tonie put on goes on at the chapter it was last at, whatever was on the box since. Off unless set. */
   rememberChapter: boolean;
   /** Starts the tonie over each time it has played to its end. Off unless set. */
@@ -98,7 +102,7 @@ export function parseConfig(raw: Record<string, unknown>): PlatformConfig {
     password,
     ...controls,
     settings,
-    keepOnline: raw.keepOnline === true,
+    keepAwake: KEEP_AWAKE.find((mode) => mode === raw.keepAwake) ?? 'off',
     rememberChapter: raw.rememberChapter === true,
     repeat: raw.repeat === true,
     repeatHours: (REPEAT_HOURS as readonly number[]).includes(Number(raw.repeatHours)) ? Number(raw.repeatHours) : DEFAULT_REPEAT_HOURS,

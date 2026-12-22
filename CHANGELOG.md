@@ -8,8 +8,8 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **Keep box online**, a new setting, off by default: keeps the box from
-  switching itself off after five minutes without playing.
+- **Keep awake**, a new setting, off by default: keeps the box from switching
+  itself off after five minutes without playing, only while charging or always.
 - The log tells when the box goes online or offline, and after how long
   without playing.
 - **Remember last chapter**, a new setting, off by default: a tonie goes on at the
