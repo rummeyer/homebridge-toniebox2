@@ -110,3 +110,7 @@ test('the command says whether the timer is for an alarm', () => {
 test("the box's first chapter, 0, is chapter 1", () => {
   assert.equal(parseState('toniebox/playback/state', '{"tonie":"1A2B","paused":false,"ended":false,"chapter":0}')?.chapter, 1);
 });
+
+test('a tonie taken off: nothing plays, no tonie on the box', () => {
+  assert.deepEqual(parseState('toniebox/playback/state', '{"tonie":null}'), { playing: false, figure: false });
+});

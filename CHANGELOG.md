@@ -16,6 +16,11 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   chapter it was last at, even if others were on the box since. The box itself
   remembers that only for the tonie last on it.
 
+### Fixed
+
+- **A tonie taken off is noticed**: the box tells it in a message the plugin
+  did not understand, so *Tonie* and *Playback* stayed on.
+
 ## [1.8.3] - 2026-12-21
 
 ### Fixed

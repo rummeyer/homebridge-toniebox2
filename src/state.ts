@@ -98,6 +98,10 @@ export function parseState(topic: string, payload: string): BoxState | undefined
           ...(typeof tonie === 'string' && tonie ? { tonie: tonie.toUpperCase() } : {}),
         };
       }
+      // {"tonie":null}, no more: the tonie was taken off (22.12.2026).
+      if (data.tonie === null) {
+        return { playing: false, figure: false };
+      }
       const playing = bool(data, 'playing', 'isPlaying');
       if (playing !== undefined) {
         return { playing };
