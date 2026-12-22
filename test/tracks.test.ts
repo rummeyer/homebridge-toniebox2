@@ -66,3 +66,15 @@ test('without the internet, the kept file still answers', async () => {
   assert.equal(await offline.chapters(1673445177), 14);
   assert.equal(warnings.length, 1);
 });
+
+test('what a tonie and its chapters are called; no titles when their number does not fit', async () => {
+  const catalogue = [
+    { data: [{ series: 'Bear Tales', episode: 'The Lake', 'track-desc': ['Morning', 'Evening'], ids: [{ 'audio-id': 1, tracks: 2 }, { 'audio-id': 2, tracks: 3 }] }] },
+    { data: [{ series: '', episode: 'Alone', ids: [{ 'audio-id': 3, tracks: 1 }] }] },
+  ];
+  const tracks = new TrackCatalogue({ fetch: (async () => new Response(JSON.stringify(catalogue))) as unknown as typeof fetch });
+  assert.deepEqual(await tracks.describe(1), { name: 'Bear Tales', title: 'The Lake', chapters: ['Morning', 'Evening'] });
+  assert.deepEqual((await tracks.describe(2))?.chapters, []);
+  assert.deepEqual(await tracks.describe(3), { name: 'Alone', chapters: [] });
+  assert.equal(await tracks.describe(4), undefined);
+});

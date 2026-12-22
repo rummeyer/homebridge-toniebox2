@@ -1,6 +1,6 @@
 <!--
-  Settings page shown inside the Homebridge UI, in two tabs: the account and
-  what the plugin exposes to HomeKit, and the box settings.
+  Settings page shown inside the Homebridge UI, in three tabs: the account and
+  what the plugin exposes to HomeKit, the box settings, and what was listened to.
 
   Runs in an iframe the host provides; `homebridge.*` is injected by it. The
   host supplies Bootstrap and the active theme, so styling stays minimal.
@@ -23,6 +23,29 @@
   .tb-group { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
               opacity: .75; margin: 1.25rem 0 .25rem; }
   .tb-group:first-child { margin-top: 0; }
+  .tb-table  { width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+  .tb-table th, .tb-table td { padding: .45rem .5rem; vertical-align: top; }
+  /* The host greys every table cell out, with !important; not this table's. */
+  .tb-table td { color: inherit !important; font-weight: 400; font-size: .9rem; }
+  .tb-table th:not(:first-child), .tb-table td:not(:first-child) { text-align: right; white-space: nowrap; }
+  .tb-table small { display: block; opacity: .65; font-size: .75rem; font-weight: 400; }
+  .tb-table thead th { background: rgba(128,128,128,.1); font-size: .72rem; font-weight: 600; cursor: pointer;
+                       text-transform: uppercase; letter-spacing: .03em; border-bottom: 1px solid rgba(128,128,128,.35); }
+  .tb-table tbody td { border-top: 1px solid rgba(128,128,128,.15); }
+  .tb-table tbody tr:first-child td { border-top: 0; }
+  .tb-table .tb-tonie td:first-child { font-weight: 500; }
+  .tb-table .tb-tonie:hover td, .tb-table .tb-tonie:focus td { background: rgba(128,128,128,.12); }
+  .tb-table .tb-tonie:focus { outline: none; }
+  /* Room for the bubble: the page is only as high as what is on it. */
+  #tb-stats  { min-height: 16rem; }
+  .tb-bubble { position: fixed; z-index: 10; max-width: calc(100vw - 16px); padding: .6rem .8rem; border-radius: .5rem;
+               background: rgba(33,33,36,.97); color: #fff; font-size: .8rem; box-shadow: 0 .25rem 1rem rgba(0,0,0,.3);
+               pointer-events: none; font-variant-numeric: tabular-nums; }
+  .tb-bubble[hidden] { display: none; }
+  .tb-bubble b { display: block; margin-bottom: .2rem; }
+  .tb-bubble div { display: flex; justify-content: space-between; gap: 1.5rem; padding-left: .6rem; }
+  .tb-bubble div span:last-child { white-space: nowrap; }
+  .tb-table tfoot td { border-top: 1px solid rgba(128,128,128,.5); font-weight: 600; }
   @media (max-width: 575px) {
     .tb-row { grid-template-columns: 1fr 3.5rem; }
     .tb-row input[type=range] { grid-column: 1 / -1; grid-row: 2; }
@@ -32,6 +55,7 @@
 <ul class="nav nav-tabs tb-tabs" role="tablist">
   <li class="nav-item"><button type="button" class="nav-link active" data-tab="account" role="tab">Settings</button></li>
   <li class="nav-item"><button type="button" class="nav-link" data-tab="box" role="tab">Box settings</button></li>
+  <li class="nav-item"><button type="button" class="nav-link" data-tab="stats" role="tab">Statistics</button></li>
 </ul>
 
 <div data-pane="account">
@@ -112,6 +136,12 @@
   </div>
 </div>
 
+<div class="card mb-3 tb-hidden" data-pane="stats">
+  <div class="card-body">
+    <h5 class="card-title">Listening time</h5>
+    <div id="tb-stats"></div>
+  </div>
+</div>
 
 <script>
   (async () => {
@@ -168,6 +198,9 @@
         for (const pane of document.querySelectorAll('[data-pane]')) {
           pane.classList.toggle('tb-hidden', pane.dataset.pane !== tab.dataset.tab);
         }
+        if (tab.dataset.tab === 'stats') {
+          void showStats();
+        }
       });
     }
 
@@ -186,6 +219,119 @@
       node.append(...children);
       return node;
     };
+
+    /** Seconds as "1 h 5 min"; a dash for none. */
+    function duration(seconds) {
+      const minutes = Math.round(seconds / 60);
+      if (!minutes) {
+        return seconds ? '< 1 min' : '–';
+      }
+      return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+    }
+
+    /** How many chapters the bubble shows at most. */
+    const TOP_CHAPTERS = 5;
+    /** The column sorted by: kept while the page is open. */
+    let sortBy = 3;
+
+    const bubble = element('div', { className: 'tb-bubble', hidden: true, role: 'tooltip' });
+    document.body.append(bubble);
+    let bubbleFor;
+
+    function hideBubble() {
+      bubble.hidden = true;
+      bubbleFor = undefined;
+    }
+
+    /** Above the row, or below it without room there; always within the page. */
+    function placeBubble(x) {
+      const at = bubbleFor.getBoundingClientRect();
+      const { width, height } = bubble.getBoundingClientRect();
+      const left = Math.max(8, Math.min((x ?? at.left + width / 2 + 24) - width / 2, window.innerWidth - width - 8));
+      const top = at.top - height - 6 >= 8 ? at.top - height - 6 : at.bottom + 6;
+      bubble.style.left = `${left}px`;
+      bubble.style.top = `${Math.max(8, Math.min(top, window.innerHeight - height - 8))}px`;
+    }
+
+    /** Shows the lines on pointing at the row, tapping it, or focusing it with the keyboard. */
+    function addBubble(row, title, lines) {
+      const show = (x) => {
+        bubble.replaceChildren(
+          element('b', { textContent: title }),
+          ...lines.map(([name, value]) => element('div', {}, [element('span', { textContent: name }), element('span', { textContent: value })])),
+        );
+        bubble.hidden = false;
+        bubbleFor = row;
+        placeBubble(x);
+      };
+      row.tabIndex = 0;
+      row.setAttribute('aria-description', `${title}: ${lines.map((line) => line.join(' ')).join(', ')}`);
+      row.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && show(event.clientX));
+      row.addEventListener('pointermove', (event) => event.pointerType === 'mouse' && bubbleFor === row && placeBubble(event.clientX));
+      row.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && hideBubble());
+      row.addEventListener('focus', () => show());
+      row.addEventListener('blur', hideBubble);
+    }
+
+    /** The tonies by how long they were listened to, in a bubble over each its chapters likewise. */
+    async function showStats() {
+      const box = document.getElementById('tb-stats');
+      let table;
+      try {
+        table = await homebridge.request('/listening');
+      } catch (error) {
+        box.textContent = `Could not read the listening times: ${error?.message ?? error}`;
+        return;
+      }
+      if (!table.rows.length) {
+        box.replaceChildren(element('p', { className: 'tb-hint mb-0', textContent: 'Nothing yet: counted from now on, while Homebridge runs.' }));
+        return;
+      }
+      const cells = (values) => values.map((value) => element('td', { textContent: duration(value) }));
+      // The most heard first, in the column sorted by; as many there, by overall.
+      const most = (a, b) => b.values[sortBy] - a.values[sortBy] || b.values[3] - a.values[3];
+      const draw = () => {
+        hideBubble();
+        const body = element('tbody');
+        for (const tonie of [...table.rows].sort(most)) {
+          const row = element('tr', { className: 'tb-tonie' }, [
+            element('td', { textContent: tonie.name }, tonie.title ? [element('small', { textContent: tonie.title })] : []),
+            ...cells(tonie.values),
+          ]);
+          const chapters = tonie.chapters.filter((chapter) => chapter.values[sortBy] > 0).sort(most).slice(0, TOP_CHAPTERS);
+          if (chapters.length) {
+            addBubble(row, `Most heard chapters · ${table.periods[sortBy]}`, chapters.map((chapter) => [chapter.name, duration(chapter.values[sortBy])]));
+          }
+          body.append(row);
+        }
+        const head = element('tr', {}, [
+          element('th', { textContent: 'Tonie' }),
+          ...table.periods.map((period, column) => {
+            const th = element('th', { textContent: `${period}${sortBy === column ? ' ▼' : ''}`, tabIndex: 0 });
+            const sort = () => {
+              sortBy = column;
+              draw();
+            };
+            th.addEventListener('click', sort);
+            th.addEventListener('keydown', (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                sort();
+              }
+            });
+            return th;
+          }),
+        ]);
+        box.replaceChildren(
+          element('table', { className: 'tb-table' }, [
+            element('thead', {}, [head]),
+            body,
+            element('tfoot', {}, [element('tr', {}, [element('td', { textContent: 'Total' }), ...cells(table.total)])]),
+          ]),
+        );
+      };
+      draw();
+    }
 
     /** What each box has in the app, as the plugin last found it. */
     function inApp(key, unit = ' %') {

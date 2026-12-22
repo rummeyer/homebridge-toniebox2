@@ -2,6 +2,7 @@ import { readFile, stat } from 'node:fs/promises';
 
 import { errorMessage } from './client.ts';
 import { writeJsonFile } from './files.ts';
+import type { TonieInfo } from './listening.ts';
 
 /**
  * How many chapters a tonie's content has, from tonies-json — the open
@@ -33,6 +34,24 @@ export function trackCounts(catalogue: unknown): Map<number, number> {
   return counts;
 }
 
+/** What a content and its chapters are called, from the catalogue's entries. */
+export function tonieInfo(catalogue: unknown, audioId: number): TonieInfo | undefined {
+  for (const tonie of Array.isArray(catalogue) ? catalogue : []) {
+    for (const data of Array.isArray(tonie?.data) ? tonie.data : []) {
+      const ids = (Array.isArray(data?.ids) ? data.ids : []).find((entry: Record<string, unknown>) => Number(entry?.['audio-id']) === audioId);
+      const [name, title] = [data?.series, data?.episode].map((text) => (typeof text === 'string' ? text.trim() : ''));
+      if (!ids || !(name || title)) {
+        continue;
+      }
+      const listed: unknown[] = Array.isArray(data['track-desc']) ? data['track-desc'] : [];
+      // Titles for another number of chapters would name the wrong ones.
+      const fits = !Number(ids.tracks) || listed.length === Number(ids.tracks);
+      return { name: name || title, ...(name && title && title !== name ? { title } : {}), chapters: fits ? listed.map((text) => String(text ?? '')) : [] };
+    }
+  }
+  return undefined;
+}
+
 export class TrackCatalogue {
   private counts = new Map<number, number>();
   private loading?: Promise<void>;
@@ -51,6 +70,18 @@ export class TrackCatalogue {
     this.loading ??= this.load();
     await this.loading;
     return this.counts.get(audioId);
+  }
+
+  /**
+   * What a content is called. The titles of all tonies are megabytes, so they are not kept: the
+   * catalogue is fetched for it, once for each tonie new to the listening times.
+   */
+  async describe(audioId: number): Promise<TonieInfo | undefined> {
+    const response = await this.fetchFn(CATALOGUE_URL);
+    if (!response.ok) {
+      throw new Error(`the tonies catalogue answered ${response.status}`);
+    }
+    return tonieInfo(await response.json(), audioId);
   }
 
   /** From the file kept, if fresh; else from the internet, kept as a small file. */

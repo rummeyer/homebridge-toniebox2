@@ -14,6 +14,8 @@ import { writeJsonFile } from './files.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
 import { normalizeBoxId } from './topics.ts';
 import { ChapterLengths } from './lengths.ts';
+import { Listening, LISTENING_FILE } from './listening.ts';
+import type { TonieInfo } from './listening.ts';
 import { Places } from './places.ts';
 import { TrackCatalogue } from './tracks.ts';
 
@@ -26,6 +28,8 @@ export const OFFLINE_AFTER_MS = 30_000;
 /** Where the chapters of a content come from; the tonies catalogue, or a stand-in in the tests. */
 export interface ChapterSource {
   chapters(audioId: number): Promise<number | undefined>;
+  /** What the content and its chapters are called. */
+  describe?(audioId: number): Promise<TonieInfo | undefined>;
 }
 
 /** What the platform works with, given in the tests instead of the tonies cloud. */
@@ -47,6 +51,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
   private readonly lengths: ChapterLengths;
   /** Where each tonie was last, on whichever box; only with rememberChapter. */
   private readonly places: Places | undefined;
+  private readonly listening: Listening;
 
   constructor(log: Logging, raw: HbConfig, api: API, parts: PlatformParts = {}) {
     this.log = log;
@@ -83,6 +88,12 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         file: join(api.user.storagePath(), 'toniebox2-chapter-lengths.json'),
         warn: (message) => log.warn(message),
       });
+    this.listening = new Listening({
+      file: join(api.user.storagePath(), LISTENING_FILE),
+      // A Creative-Tonie is the account's own; any other is in the catalogue.
+      describe: async (tonie, contentId) => (await this.client.creativeInfo?.(tonie)) ?? this.catalogue.describe?.(contentId),
+      warn: (message) => log.warn(message),
+    });
     if (this.config.rememberChapter) {
       this.places = new Places({
         file: join(api.user.storagePath(), 'toniebox2-places.json'),
@@ -179,6 +190,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       for (const box of this.boxes.values()) {
         box.close();
       }
+      this.listening.close();
       void this.client.close();
     });
   }
@@ -203,7 +215,10 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       return;
     }
     let view: BoxAccessory | undefined;
-    const controller = new BoxController(boxId, this.client, (state) => view?.update(state));
+    const controller = new BoxController(boxId, this.client, (state) => {
+      this.listening.track(boxId, state);
+      view?.update(state);
+    });
     if (this.config.sleepTimerMinutes) {
       controller.sleepTimerSeconds = this.config.sleepTimerMinutes * 60;
     }

@@ -10,6 +10,7 @@ import { currentSettings, settingsPatch } from './config.ts';
 import type { BoxState, ClientEvents, CloudBox, TonieClient } from './client.ts';
 import { errorMessage } from './client.ts';
 import { parseState } from './state.ts';
+import type { TonieInfo } from './listening.ts';
 import type { Command } from './topics.ts';
 import { normalizeBoxId, parseTopic, wireSubscription, wireTopic } from './topics.ts';
 
@@ -71,7 +72,7 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   private connectedAt = 0;
   private renewTimer?: NodeJS.Timeout;
   private households: string[] = [];
-  private creative?: { at: number; chapters: Map<string, number> };
+  private creative?: { at: number; tonies: Map<string, { count: number; info: TonieInfo }> };
   private everConnected = false;
   private readonly logged = new Set<string>();
   private readonly options: CloudOptions;
@@ -156,12 +157,21 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
    * or when it was put on with new content.
    */
   async creativeChapters(tonie: string): Promise<number | undefined> {
+    return (await this.creativeTonie(tonie))?.count;
+  }
+
+  /** What a Creative-Tonie and its chapters are called. */
+  async creativeInfo(tonie: string): Promise<TonieInfo | undefined> {
+    return (await this.creativeTonie(tonie))?.info;
+  }
+
+  private async creativeTonie(tonie: string): Promise<{ count: number; info: TonieInfo } | undefined> {
     const id = tonie.toUpperCase();
     const fresh = this.creative && Date.now() - this.creative.at < 30_000;
     if (!fresh) {
       try {
         const token = await this.options.token();
-        const chapters = new Map<string, number>();
+        const tonies = new Map<string, { count: number; info: TonieInfo }>();
         for (const household of this.households) {
           const list = await this.api(`households/${encodeURIComponent(household)}/creativetonies`, token);
           for (const ct of Array.isArray(list) ? list : []) {
@@ -172,17 +182,22 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
                   ? ct.chapters.length
                   : 0;
             if (typeof ct?.id === 'string' && count > 0) {
-              chapters.set(ct.id.toUpperCase(), count);
+              const listed: unknown[] = Array.isArray(ct.chapters) ? ct.chapters : [];
+              const titles = listed.map((chapter) => String((chapter as { title?: unknown } | null)?.title ?? ''));
+              tonies.set(ct.id.toUpperCase(), {
+                count,
+                info: { name: typeof ct.name === 'string' && ct.name ? ct.name : 'Creative-Tonie', chapters: titles.length === count ? titles : [] },
+              });
             }
           }
         }
-        this.creative = { at: Date.now(), chapters };
+        this.creative = { at: Date.now(), tonies };
       } catch (error) {
         this.options.log.warn(`Could not list the Creative-Tonies: ${errorMessage(error)}`);
         return undefined;
       }
     }
-    return this.creative?.chapters.get(id);
+    return this.creative?.tonies.get(id);
   }
 
   private wireId(boxId: string): string {

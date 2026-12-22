@@ -8,6 +8,9 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Statistics**, a new tab in the settings: how long each tonie was listened
+  to, the most heard first — today, over 7 and 30 days, and overall — and its
+  most heard chapters on pointing at it. Counted from this version on.
 - **Keep awake**, a new setting, off by default: keeps the box from switching
   itself off after five minutes without playing, only while charging or always.
 - The log tells when the box goes online or offline, and after how long

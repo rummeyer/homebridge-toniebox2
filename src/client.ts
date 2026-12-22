@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 
 import type { BoxSettings } from './config.ts';
+import type { TonieInfo } from './listening.ts';
 import type { Command } from './topics.ts';
 
 /** What is known about a box. A field is undefined until the box reported it. */
@@ -73,6 +74,8 @@ export interface TonieClient extends EventEmitter<ClientEvents> {
   keepAwake?(boxId: string): Promise<void>;
   /** How many chapters a Creative-Tonie of the account has, if it is one. */
   creativeChapters?(tonie: string): Promise<number | undefined>;
+  /** What a Creative-Tonie of the account and its chapters are called, if it is one. */
+  creativeInfo?(tonie: string): Promise<TonieInfo | undefined>;
 }
 
 /**

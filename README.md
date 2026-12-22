@@ -58,6 +58,7 @@ box, nothing to open up.
 - [Settings](#settings)
   - [Box settings](#box-settings)
   - [The alarm](#the-alarm)
+- [Statistics](#statistics)
 - [How it works](#how-it-works)
 - [Your account](#your-account)
 - [Troubleshooting](#troubleshooting)
@@ -323,6 +324,20 @@ list.
 As the tonies guides say, the alarm — the app's *Sunrise Alarm* — needs the
 box on its charger, so it works in the 3+ age mode only, and it does not sound
 while a tonie still plays.
+
+## Statistics
+
+The settings page has a **Statistics** tab: how long each tonie was listened
+to, the most heard first. Pointing at a tonie, or tapping it, shows its five
+most heard chapters. The columns are **Today**, the last **7 days** and
+**30 days**, today included, and **Overall**; a click on one sorts by it.
+
+It is counted by the plugin from what the box reports, all boxes together, and
+from this plugin's installation on: the tonies cloud has no history. What plays
+while Homebridge does not run or the box is out of Wi-Fi is missing. It is
+kept on your Homebridge only. The titles come from
+[tonies-json](https://github.com/toniebox-reverse-engineering/tonies-json), a
+Creative-Tonie's from your account; a tonie not in it yet shows its ID.
 
 ## How it works
 
