@@ -95,6 +95,8 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         return;
       }
       const before = box.state.contentId;
+      const { online } = box.state;
+      const idle = box.idleFor();
       const was = playbackLine(box.state);
       const endsBefore = box.state.chapterEndsAt;
       // Another content: its chapters are counted below; the light keeps what it showed meanwhile.
@@ -102,6 +104,11 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         box.countingChapters = true;
       }
       box.apply(change);
+      // Online or not, told when it changes: after how long without playing the box switches off.
+      if (change.online !== undefined && change.online !== online) {
+        const after = online && idle !== undefined ? `, after ${Math.round(idle / 60_000)} min without playing` : '';
+        this.log.info(`The box is ${change.online ? 'online' : `offline${after}`}.`);
+      }
       // How long the chapter playing is, learned for the chapter light's progress by time.
       const { contentId, chapter } = box.state;
       if (change.chapterLength && contentId !== undefined && chapter && this.lengths.learn(contentId, chapter, change.chapterLength)) {
@@ -200,6 +207,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     if (this.config.sleepTimerMinutes) {
       controller.sleepTimerSeconds = this.config.sleepTimerMinutes * 60;
     }
+    controller.keepOnline = this.config.keepOnline;
     controller.places = this.places;
     controller.repeat = this.config.repeat;
     controller.repeatMs = this.config.repeatHours * 3_600_000;

@@ -186,7 +186,14 @@ The plugin has a settings page of its own in the Homebridge UI, in two tabs.
 *Expose …* box. A control turned off disappears at the next restart, and its
 automations with it.
 
-Under *Playback*, **Remember last chapter** (off by default) has a tonie go on at the
+Under *Playback*, **Keep box online** (off by default) keeps the box from
+switching itself off, which it does after five minutes without playing and
+after which it cannot be reached from HomeKit. While the box is online and plays nothing,
+the plugin tells it to pause every four minutes. That uses more battery, so
+the box is best left on its charger; below 10 % without one, it may switch off.
+A box already off has to be woken at its ear first.
+
+**Remember last chapter** (off by default) has a tonie go on at the
 chapter it was last at. The box itself remembers that only for the tonie last
 on it; with others on it since, it starts from the beginning. The plugin
 remembers it for every tonie, also over a restart, and jumps there a moment
@@ -223,6 +230,7 @@ In `config.json`:
 | `alarmSwitch` | `true` | The switch *Alarm*, with an alarm time set |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 | `batterySensor` | `true` | The occupancy sensor *Battery Low* |
+| `keepOnline` | `false` | Keeps the box from switching itself off after five minutes without playing |
 | `rememberChapter` | `false` | A tonie goes on at the chapter it was last at, even if others were on the box since |
 | `repeat` | `false` | Starts the tonie over each time it has played to its end |
 | `repeatHours` | `3` | 1–5: how long after the last interaction *Repeat* still starts it over |

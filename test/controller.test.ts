@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { BoxController, chapterAt, chapterPercent, clampPercent, MAX_ALARM_S, VolumeScale } from '../src/controller.ts';
+import { BoxController, chapterAt, chapterPercent, clampPercent, KEEP_ONLINE_MS, MAX_ALARM_S, VolumeScale } from '../src/controller.ts';
 import { UnavailableClient } from '../src/client.ts';
 import { volumeCommand } from '../src/topics.ts';
 import { FakeClient } from './fake-client.ts';
@@ -440,5 +440,57 @@ test('an interaction after starting over moves the pause on', async (t) => {
   t.mock.timers.tick(1_800_000);
   await settle();
   assert.equal(pauses(), 0, 'next chapter from HomeKit: the hours run anew, no repeat since');
+  box.close();
+});
+
+test('keep box online: told to pause while it is online and plays nothing, else left alone', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.keepOnline = true;
+  const sent = (times: number) => {
+    client.sent.length = 0;
+    t.mock.timers.tick(KEEP_ONLINE_MS * times);
+    return client.sent.map((s) => s.command.payload.action);
+  };
+  box.apply({ online: true, playing: true, battery: 50 });
+  assert.deepEqual(sent(3), [], 'playing');
+  box.apply({ playing: false });
+  assert.deepEqual(sent(2), ['pause', 'pause']);
+  box.apply({ battery: 9, charging: false });
+  assert.deepEqual(sent(2), [], 'battery low');
+  box.apply({ charging: true });
+  assert.deepEqual(sent(1), ['pause'], 'on its charger');
+  box.apply({ online: false });
+  assert.deepEqual(sent(2), [], 'asleep');
+  box.apply({ online: true });
+  assert.deepEqual(sent(1), ['pause'], 'woken');
+  box.close();
+  assert.deepEqual(sent(2), []);
+});
+
+test('without keep box online nothing is sent', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const client = new FakeClient();
+  const box = new BoxController('b1', client);
+  box.apply({ online: true, playing: false });
+  t.mock.timers.tick(KEEP_ONLINE_MS * 3);
+  assert.equal(client.sent.length, 0);
+});
+
+test('how long the box has played nothing, from when it stopped', () => {
+  let now = 1_000_000;
+  const box = new BoxController('b1', new FakeClient());
+  box.now = () => now;
+  box.apply({ online: true, playing: true });
+  assert.equal(box.idleFor(), undefined);
+  box.apply({ playing: false });
+  now += 300_000;
+  box.apply({ playing: false });
+  assert.equal(box.idleFor(), 300_000);
+  box.apply({ online: false });
+  now += 9_000_000;
+  box.apply({ online: true });
+  assert.equal(box.idleFor(), 0, 'woken: from then');
   box.close();
 });

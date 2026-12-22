@@ -65,6 +65,12 @@
         "default": true,
         "description": "Adds an occupancy sensor, occupied while the battery is below 10 % and not charging — to start an automation."
       },
+      "keepOnline": {
+        "title": "Keep box online",
+        "type": "boolean",
+        "default": false,
+        "description": "Keeps the box from switching itself off after five minutes without playing. Best on its charger: it uses more battery."
+      },
       "rememberChapter": {
         "title": "Remember last chapter",
         "type": "boolean",

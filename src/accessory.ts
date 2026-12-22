@@ -4,14 +4,7 @@ import type { BoxState } from './client.ts';
 import { errorMessage } from './client.ts';
 import type { AlarmConfig, Controls } from './config.ts';
 import type { BoxController } from './controller.ts';
-
-/** Battery below 10 % and not charging counts as low. */
-export const LOW_BATTERY = 10;
-
-/** The battery is low: below LOW_BATTERY and not charging. */
-function isLow(state: BoxState): boolean {
-  return state.battery !== undefined && state.battery < LOW_BATTERY && !state.charging;
-}
+import { isLow } from './controller.ts';
 
 /** After HomeKit set a value, how long until it is shown as the box has it. */
 export const SNAP_BACK_MS = 300;

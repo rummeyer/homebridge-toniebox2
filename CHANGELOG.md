@@ -8,6 +8,10 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Keep box online**, a new setting, off by default: keeps the box from
+  switching itself off after five minutes without playing.
+- The log tells when the box goes online or offline, and after how long
+  without playing.
 - **Remember last chapter**, a new setting, off by default: a tonie goes on at the
   chapter it was last at, even if others were on the box since. The box itself
   remembers that only for the tonie last on it.

@@ -27,6 +27,9 @@ export const PROGRESS_TICK_MS = 5000;
 /** How long after starting over to repeat what the box tells comes from that, not from someone at it. */
 export const REPEAT_QUIET_MS = 30_000;
 
+/** How often a box that plays nothing is told to pause, to keep it online: it switches off after five minutes. */
+export const KEEP_ONLINE_MS = 4 * 60_000;
+
 /** How long the box has to tell the chapter a tonie is to go on at, before it is asked again. */
 export const RESUME_RETRY_MS = 5000;
 
@@ -38,6 +41,14 @@ const SKIPPED_MS = 5000;
 
 /** The sleep timer's length until the box has told its own: the tonies app's default. */
 export const DEFAULT_SLEEP_TIMER_S = 1800;
+
+/** Battery below 10 % and not charging counts as low. */
+export const LOW_BATTERY = 10;
+
+/** The battery is low: below LOW_BATTERY and not charging. */
+export function isLow(state: BoxState): boolean {
+  return state.battery !== undefined && state.battery < LOW_BATTERY && !state.charging;
+}
 
 /** Clamps and rounds a HomeKit percentage. */
 export function clampPercent(value: number): number {
@@ -168,6 +179,12 @@ export class BoxController {
   private repeatedAt: number | undefined;
   /** Pauses a tonie repeat started over once repeatMs have passed since the last interaction. */
   private repeatTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Keeps the box from switching itself off while it plays nothing: the setting keepOnline. */
+  keepOnline = false;
+  /** Runs while the box is kept online. */
+  private keeper: NodeJS.Timeout | undefined;
+  /** Since when the box, awake, plays nothing, epoch ms; none while it plays. */
+  private idleSince: number | undefined;
   /** The chapter each tonie was last at, to go on there when it is put on again: the setting rememberChapter. */
   places: Places | undefined;
   /** The tonie whose place is followed; none before the box has told one, or after it slept. */
@@ -244,7 +261,13 @@ export class BoxController {
       this.flushVolume().catch(() => {});
       this.flushAlarm().catch(() => {});
     }
+    if (this.state.playing === true) {
+      this.idleSince = undefined;
+    } else if (wasPlaying || woke || (change.online === true && this.idleSince === undefined)) {
+      this.idleSince = now;
+    }
     this.tick();
+    this.keepAwake();
     this.onChange(this.state);
     this.followPlace(change);
     if (endedNow && this.repeat && this.state.figure !== false) {
@@ -500,6 +523,30 @@ export class BoxController {
     }
   }
 
+  /** How long the box has played nothing, in ms; none while it plays or before it told so. */
+  idleFor(now = this.now()): number | undefined {
+    return this.idleSince === undefined ? undefined : now - this.idleSince;
+  }
+
+  /**
+   * While the box is online and plays nothing, tells it to pause every KEEP_ONLINE_MS: it does
+   * nothing then, but was heard from. Not with the battery low and no charger: it may sleep.
+   */
+  private keepAwake(): void {
+    const s = this.state;
+    const wanted = this.keepOnline && s.online === true && s.playing !== true && !isLow(s);
+    if (wanted && !this.keeper) {
+      this.keeper = setInterval(() => {
+        // Not sent: tried again the next time.
+        this.client.send(this.id, playbackCommand('pause')).catch(() => {});
+      }, KEEP_ONLINE_MS);
+      this.keeper.unref?.();
+    } else if (!wanted && this.keeper) {
+      clearInterval(this.keeper);
+      this.keeper = undefined;
+    }
+  }
+
   /** Puts the place: the chapter, ms into it — as a command to the box made it. */
   private placeAt(chapter: number, ms: number): void {
     const length = this.state.lengths?.[chapter - 1] ?? (chapter === this.state.chapter ? this.state.chapterLength : undefined);
@@ -656,6 +703,8 @@ export class BoxController {
     clearTimeout(this.alarmTimer);
     clearTimeout(this.repeatTimer);
     this.stopResuming();
+    clearInterval(this.keeper);
+    this.keeper = undefined;
     clearInterval(this.ticker);
     this.ticker = undefined;
   }

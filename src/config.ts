@@ -57,6 +57,8 @@ export interface PlatformConfig extends Controls {
   sleepTimerMinutes?: number;
   /** The wake-up alarm the Alarm switch sets, if a time is given. */
   alarm?: AlarmConfig;
+  /** Keeps a box from switching itself off while it plays nothing. Off unless set. */
+  keepOnline: boolean;
   /** A tonie put on goes on at the chapter it was last at, whatever was on the box since. Off unless set. */
   rememberChapter: boolean;
   /** Starts the tonie over each time it has played to its end. Off unless set. */
@@ -96,6 +98,7 @@ export function parseConfig(raw: Record<string, unknown>): PlatformConfig {
     password,
     ...controls,
     settings,
+    keepOnline: raw.keepOnline === true,
     rememberChapter: raw.rememberChapter === true,
     repeat: raw.repeat === true,
     repeatHours: (REPEAT_HOURS as readonly number[]).includes(Number(raw.repeatHours)) ? Number(raw.repeatHours) : DEFAULT_REPEAT_HOURS,
