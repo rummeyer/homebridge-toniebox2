@@ -14,6 +14,7 @@ import { writeJsonFile } from './files.ts';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.ts';
 import { normalizeBoxId } from './topics.ts';
 import { ChapterLengths } from './lengths.ts';
+import { Places } from './places.ts';
 import { TrackCatalogue } from './tracks.ts';
 
 /** Where the boxes and their settings are noted for the settings page. */
@@ -44,6 +45,8 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
   private readonly client: TonieClient;
   private readonly catalogue: ChapterSource;
   private readonly lengths: ChapterLengths;
+  /** Where each tonie was last, on whichever box; only with rememberChapter. */
+  private readonly places: Places | undefined;
 
   constructor(log: Logging, raw: HbConfig, api: API, parts: PlatformParts = {}) {
     this.log = log;
@@ -80,6 +83,12 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
         file: join(api.user.storagePath(), 'toniebox2-chapter-lengths.json'),
         warn: (message) => log.warn(message),
       });
+    if (this.config.rememberChapter) {
+      this.places = new Places({
+        file: join(api.user.storagePath(), 'toniebox2-places.json'),
+        warn: (message) => log.warn(message),
+      });
+    }
     this.client.on('state', (boxId, change) => {
       const box = this.boxes.get(boxId);
       if (!box) {
@@ -191,6 +200,7 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     if (this.config.sleepTimerMinutes) {
       controller.sleepTimerSeconds = this.config.sleepTimerMinutes * 60;
     }
+    controller.places = this.places;
     controller.repeat = this.config.repeat;
     controller.repeatMs = this.config.repeatHours * 3_600_000;
     controller.warn = (message) => this.log.warn(message);

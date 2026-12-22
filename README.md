@@ -186,7 +186,17 @@ The plugin has a settings page of its own in the Homebridge UI, in two tabs.
 *Expose …* box. A control turned off disappears at the next restart, and its
 automations with it.
 
-Under *Playback*, **Repeat** (off by default) starts the tonie over each time
+Under *Playback*, **Remember last chapter** (off by default) has a tonie go on at the
+chapter it was last at. The box itself remembers that only for the tonie last
+on it; with others on it since, it starts from the beginning. The plugin
+remembers it for every tonie, also over a restart, and jumps there a moment
+after the tonie is put on: to the beginning of that chapter, as the box can
+start one only there. A tonie played to its end starts at its beginning, and so
+does a Creative-Tonie with something new on it. Only what is played while
+Homebridge runs and the box is online is remembered. *Start Over* takes a tonie
+back to its beginning.
+
+**Repeat** (off by default) starts the tonie over each time
 it has played to its end — for a story to fall asleep to that does not stop.
 It does so for at most **1 to 5 hours** (3 unless set) after anyone last did
 something with the box: a command from HomeKit, a tonie put on, a chapter
@@ -213,6 +223,7 @@ In `config.json`:
 | `alarmSwitch` | `true` | The switch *Alarm*, with an alarm time set |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 | `batterySensor` | `true` | The occupancy sensor *Battery Low* |
+| `rememberChapter` | `false` | A tonie goes on at the chapter it was last at, even if others were on the box since |
 | `repeat` | `false` | Starts the tonie over each time it has played to its end |
 | `repeatHours` | `3` | 1–5: how long after the last interaction *Repeat* still starts it over |
 

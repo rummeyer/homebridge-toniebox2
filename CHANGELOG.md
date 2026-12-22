@@ -6,6 +6,12 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Remember last chapter**, a new setting, off by default: a tonie goes on at the
+  chapter it was last at, even if others were on the box since. The box itself
+  remembers that only for the tonie last on it.
+
 ## [1.8.3] - 2026-12-21
 
 ### Fixed

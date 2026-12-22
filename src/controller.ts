@@ -3,6 +3,7 @@ import { errorMessage } from './client.ts';
 import type { AlarmConfig } from './config.ts';
 import { secondsUntil } from './config.ts';
 import { storyPercent, storyPlace } from './lengths.ts';
+import type { Places } from './places.ts';
 import { alarmCommand, playbackCommand, positionCommand, sleepTimerCommand, volumeCommand } from './topics.ts';
 
 /**
@@ -25,6 +26,12 @@ export const PROGRESS_TICK_MS = 5000;
 
 /** How long after starting over to repeat what the box tells comes from that, not from someone at it. */
 export const REPEAT_QUIET_MS = 30_000;
+
+/** How long the box has to tell the chapter a tonie is to go on at, before it is asked again. */
+export const RESUME_RETRY_MS = 5000;
+
+/** How often the box is asked for that chapter at most: just after a tonie is put on, it may not heed it. */
+export const RESUME_TRIES = 4;
 
 /** A chapter left this much before its end, or more, was skipped rather than played through. */
 const SKIPPED_MS = 5000;
@@ -161,6 +168,12 @@ export class BoxController {
   private repeatedAt: number | undefined;
   /** Pauses a tonie repeat started over once repeatMs have passed since the last interaction. */
   private repeatTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The chapter each tonie was last at, to go on there when it is put on again: the setting rememberChapter. */
+  places: Places | undefined;
+  /** The tonie whose place is followed; none before the box has told one, or after it slept. */
+  private followed: string | undefined;
+  /** The chapter a tonie just put on is to go on at, until the box tells it is there. */
+  private resuming: { chapter: number; tries: number; timer?: ReturnType<typeof setTimeout> } | undefined;
   /** Where a failure is told that no one waits for: starting over to repeat. */
   warn: (message: string) => void = () => {};
   /** Where what the plugin does of its own is told: repeating, or no more. */
@@ -192,7 +205,9 @@ export class BoxController {
     const place = this.position(now);
     const chapterBefore = this.state.chapter;
     const endsBefore = this.state.chapterEndsAt;
-    const interaction = !this.placing && (this.repeatedAt === undefined || now - this.repeatedAt > REPEAT_QUIET_MS) ? this.isInteraction(change, place) : undefined;
+    // The chapter the plugin asked for, to go on there, is no one's doing.
+    const resumed = this.resuming !== undefined && change.chapter === this.resuming.chapter;
+    const interaction = !this.placing && !resumed && (this.repeatedAt === undefined || now - this.repeatedAt > REPEAT_QUIET_MS) ? this.isInteraction(change, place) : undefined;
     if (interaction !== undefined) {
       this.interacted(interaction, now);
     }
@@ -231,9 +246,83 @@ export class BoxController {
     }
     this.tick();
     this.onChange(this.state);
+    this.followPlace(change);
     if (endedNow && this.repeat && this.state.figure !== false) {
       this.repeatOver(now);
     }
+  }
+
+  /**
+   * Remembers the chapter each tonie is at, and has one put on again go on there: the box does so
+   * itself only for the tonie last on it, any other it starts at its first chapter.
+   */
+  private followPlace(change: BoxState): void {
+    const { places } = this;
+    if (!places) {
+      return;
+    }
+    if (change.online === false || change.figure === false) {
+      this.stopResuming();
+      if (change.online === false) {
+        this.followed = undefined;
+      }
+      return;
+    }
+    const { tonie, contentId, chapter } = this.state;
+    if (change.chapter === undefined || chapter === undefined || tonie === undefined || contentId === undefined || this.state.figure === false) {
+      this.resumeNow();
+      return;
+    }
+    if (tonie !== this.followed && !this.placing) {
+      // Another tonie is told with its content; without, the chapter could be the one before's.
+      if (change.contentId === undefined) {
+        return;
+      }
+      this.stopResuming();
+      this.followed = tonie;
+      const last = places.of(tonie, contentId);
+      if (chapter === 1 && last > 1 && !change.ended) {
+        this.resuming = { chapter: last, tries: 0 };
+      }
+    }
+    if (this.resuming && chapter === 1 && !change.ended && !this.placing) {
+      this.resumeNow();
+      return;
+    }
+    // There, or gone elsewhere at the box or from HomeKit: from here on, that is its place.
+    this.stopResuming();
+    places.keep(tonie, contentId, change.ended ? 1 : chapter);
+  }
+
+  /** Asks the box for the chapter to go on at, once it plays; again while it does not tell it is there. */
+  private resumeNow(): void {
+    const { resuming } = this;
+    if (!resuming || resuming.timer || this.state.playing !== true) {
+      return;
+    }
+    if (resuming.tries >= RESUME_TRIES) {
+      this.stopResuming();
+      this.warn(`Remember last chapter: the box did not go to chapter ${resuming.chapter}.`);
+      return;
+    }
+    if (resuming.tries === 0) {
+      this.info(`Remember last chapter: on from chapter ${resuming.chapter}, where this tonie was last.`);
+    }
+    resuming.tries++;
+    resuming.timer = setTimeout(() => {
+      resuming.timer = undefined;
+      if (this.resuming === resuming) {
+        this.resumeNow();
+      }
+    }, RESUME_RETRY_MS);
+    resuming.timer.unref?.();
+    // Not sent: asked again when the timer is up.
+    this.client.send(this.id, positionCommand(resuming.chapter)).catch(() => {});
+  }
+
+  private stopResuming(): void {
+    clearTimeout(this.resuming?.timer);
+    this.resuming = undefined;
   }
 
   /**
@@ -566,6 +655,7 @@ export class BoxController {
   close(): void {
     clearTimeout(this.alarmTimer);
     clearTimeout(this.repeatTimer);
+    this.stopResuming();
     clearInterval(this.ticker);
     this.ticker = undefined;
   }

@@ -11,6 +11,7 @@ test('account and every control by default; boxes from an older config are ignor
     password: 'p',
     ...ALL,
     settings: {},
+    rememberChapter: false,
     repeat: false,
     repeatHours: 3,
   });
@@ -24,6 +25,7 @@ test('controls switched off stay off, only by false', () => {
     skipButtons: false,
     onlineSensor: false,
     settings: {},
+    rememberChapter: false,
     repeat: false,
     repeatHours: 3,
   });
@@ -84,4 +86,10 @@ test('repeat hours are 1 to 5, else 3', () => {
   assert.equal(parseConfig({ repeatHours: 1 }).repeatHours, 1);
   assert.equal(parseConfig({ repeatHours: 0 }).repeatHours, 3);
   assert.equal(parseConfig({ repeatHours: 8 }).repeatHours, 3);
+});
+
+test('remember last chapter is off unless set', () => {
+  assert.equal(parseConfig({}).rememberChapter, false);
+  assert.equal(parseConfig({ rememberChapter: 'yes' }).rememberChapter, false);
+  assert.equal(parseConfig({ rememberChapter: true }).rememberChapter, true);
 });

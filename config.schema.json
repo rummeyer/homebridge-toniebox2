@@ -65,6 +65,12 @@
         "default": true,
         "description": "Adds an occupancy sensor, occupied while the battery is below 10 % and not charging — to start an automation."
       },
+      "rememberChapter": {
+        "title": "Remember last chapter",
+        "type": "boolean",
+        "default": false,
+        "description": "A tonie goes on at the chapter it was last at, even if others were on the box since."
+      },
       "repeat": {
         "title": "Repeat",
         "type": "boolean",

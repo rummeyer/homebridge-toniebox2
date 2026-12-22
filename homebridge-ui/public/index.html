@@ -67,6 +67,11 @@
   <div class="card mb-3">
     <div class="card-body">
       <h5 class="card-title">Playback</h5>
+      <div class="form-check mb-3">
+        <input class="form-check-input" id="tb-rememberChapter" type="checkbox">
+        <label class="form-check-label" for="tb-rememberChapter">Remember last chapter</label>
+        <div class="tb-hint">A tonie goes on at the chapter it was last at, even if others were on the box since.</div>
+      </div>
       <div class="form-check mb-0">
         <input class="form-check-input" id="tb-repeat" type="checkbox">
         <label class="form-check-label" for="tb-repeat">Repeat</label>
@@ -320,7 +325,13 @@
 
     // What is exposed to HomeKit.
     const controls = document.getElementById('tb-controls');
-    // Repeat: off unless ticked.
+    // Remember last chapter and Repeat: off unless ticked.
+    const rememberChapter = document.getElementById('tb-rememberChapter');
+    rememberChapter.checked = config.rememberChapter === true;
+    rememberChapter.addEventListener('change', () => {
+      config.rememberChapter = rememberChapter.checked;
+      changed();
+    });
     const repeat = document.getElementById('tb-repeat');
     const repeatHours = document.getElementById('tb-repeatHours');
     repeat.checked = config.repeat === true;
