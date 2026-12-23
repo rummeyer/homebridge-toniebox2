@@ -18,7 +18,7 @@ interface Binding {
   /** What HomeKit is told before the box has said; undefined: the value it has, kept from before. */
   fallback: CharacteristicValue | undefined;
   last?: CharacteristicValue | typeof NOT_RESPONDING;
-  /** Answers while the box is offline: the sensor Online, the Alarm. */
+  /** Answers while the box is offline: the sensor Online, the Alarm, Repeat. */
   whileOffline?: boolean;
 }
 
@@ -33,13 +33,14 @@ const NOT_RESPONDING = Symbol('not responding');
  * - a light for the chapter: its brightness how far the story is by time, 1 % the
  *   first chapter, 100 % played to the end; set, it jumps there;
  * - switches for next and previous chapter and for starting over, which turn
- *   back off on their own; switches for the sleep timer and the wake-up alarm;
+ *   back off on their own; switches for repeat, the sleep timer and the wake-up alarm;
  * - sensors for the tonie on the box, for being online and for a low battery;
  * - the battery.
  * Volume, play, the Tonie sensor and battery are always there; the rest as the settings
  * say. While the box is offline — asleep, or the cloud out of reach — it does not respond:
  * what it showed would be what it was, not what it is. But the sensor Online, which says it,
- * and the Alarm, which is set while it sleeps and given to it once it wakes.
+ * the Alarm, which is set while it sleeps and given to it once it wakes, and Repeat, which is
+ * the plugin's own.
  */
 export class BoxAccessory {
   private readonly bindings: Binding[] = [];
@@ -90,6 +91,13 @@ export class BoxAccessory {
       this.bind(chapter, Characteristic.Brightness, () => box.shownPercent(), undefined, (v) =>
         box.setChapterPercent(Number(v)),
       );
+    }
+
+    // Repeat: the plugin's own, not the box's — it can be set while the box sleeps.
+    const repeat = this.optional(controls.repeatSwitch, Service.Switch, 'Repeat', 'repeat');
+    if (repeat) {
+      this.bind(repeat, Characteristic.On, () => box.repeat, false, (v) => box.setRepeat(Boolean(v)));
+      this.bindings.at(-1)!.whileOffline = true;
     }
 
     // The sleep timer, for the length set in the plugin's settings.

@@ -76,8 +76,9 @@ plugin never names them again.
 | In HomeKit | |
 |---|---|
 | **Light *Volume*** | Its brightness is the volume, 0–100 %. Off is silent; on again returns to the last volume. Set, it snaps to the box's nearest step |
-| **Light *Chapter*** | Its brightness is how far the story is, by time: it moves on as the tonie plays, and stays while it is paused. The chapter lengths are learned while listening — the box tells the length of the chapter it plays; a chapter not heard yet counts as long as those heard are on average, so the light gets exact once a story has been heard through; a length learned that makes the estimate smaller holds the light until the place has caught up, rather than sending it back. No more is asked of the cloud for it. At least 1 % (the Home app shows no light on at 0 %), at most 99 % while playing — 100 % only once the tonie has played to its end, so an automation at 100 % (start over, say) never cuts off the last chapter; the setting *Repeat* does so without one. Slide it to jump to the beginning of the chapter that place of the story is in — the box starts a chapter only from its beginning; within the chapter playing, nothing happens, rather than starting it again. 100 % jumps to the last chapter. Before a length is known it goes by chapters, each where it starts (chapter 8 of 14 50 %), and sliding jumps to the chapter nearest. On and off play and pause |
+| **Light *Chapter*** | Its brightness is how far the story is, by time: it moves on as the tonie plays, and stays while it is paused. The chapter lengths are learned while listening — the box tells the length of the chapter it plays; a chapter not heard yet counts as long as those heard are on average, so the light gets exact once a story has been heard through; a length learned that makes the estimate smaller holds the light until the place has caught up, rather than sending it back. No more is asked of the cloud for it. At least 1 % (the Home app shows no light on at 0 %), at most 99 % while playing — 100 % only once the tonie has played to its end, so an automation at 100 % (start over, say) never cuts off the last chapter; the switch *Repeat* does so without one. Slide it to jump to the beginning of the chapter that place of the story is in — the box starts a chapter only from its beginning; within the chapter playing, nothing happens, rather than starting it again. 100 % jumps to the last chapter. Before a length is known it goes by chapters, each where it starts (chapter 8 of 14 50 %), and sliding jumps to the chapter nearest. On and off play and pause |
 | **Switch *Playback*** | On while the box plays: a tonie on it, not paused, not at its end. Off pauses, on plays |
+| **Switch *Repeat*** | While on, the tonie starts over each time it has played to its end, for at most the hours [set](#settings). It can be switched while the box is offline, and stays as it is over a restart |
 | **Switch *Sleep Timer*** | On while the sleep timer runs. On starts it for the length set under [Box settings](#box-settings) — else the length set in the tonies app — off stops it |
 | **Switch *Alarm*** | On while the wake-up alarm is set. On sets it for the next alarm time under [Box settings](#box-settings) — tonight's 7:00 tomorrow morning — off clears it. Only with an alarm time |
 | **Occupancy sensor *Tonie*** | Occupied while a tonie stands on the box |
@@ -96,8 +97,8 @@ HomeKit asks for.
 While a box is offline — asleep, out of Wi-Fi, its battery empty — it shows
 as *Not Responding* in the Home app, rather than the values it last reported,
 which would be what it was, not what it is. Only the sensor **Online**, which
-turns free then, and the switch **Alarm**, which is set while the box sleeps and
-given to it once it wakes, go on answering. A sleeping box cannot
+turns free then, the switch **Alarm**, which is set while the box sleeps and
+given to it once it wakes, and the switch **Repeat** go on answering. A sleeping box cannot
 be woken from afar, not by the tonies app either: press an ear. A short break
 of the connection to the cloud, a minute's Wi-Fi hiccup, does not count: a box
 counts as offline only after 30 seconds without a connection.
@@ -207,10 +208,10 @@ does a Creative-Tonie with something new on it. Only what is played while
 Homebridge runs and the box is online is remembered. *Start Over* takes a tonie
 back to its beginning.
 
-**Repeat** (off by default) starts the tonie over each time
+The switch **Repeat** (off at first) starts the tonie over each time
 it has played to its end — for a story to fall asleep to that does not stop.
 It does so for at most **1 to 5 hours** (3 unless set) after anyone last did
-something with the box: a command from HomeKit, a tonie put on, a chapter
+something with the box: a command from HomeKit, *Repeat* switched on, a tonie put on, a chapter
 skipped or play at the box. The volume does not count, at the box or from
 HomeKit: a child turning it down at night does not keep the story going. When that time is up, a tonie that
 was started over is paused where it is, without playing to its end first.
@@ -230,13 +231,13 @@ In `config.json`:
 | `chapterLight` | `true` | The light *Chapter* |
 | `skipButtons` | `true` | The switches *Next Chapter* and *Previous Chapter* |
 | `restartButton` | `true` | The switch *Start Over* |
+| `repeatSwitch` | `true` | The switch *Repeat* |
 | `sleepTimer` | `true` | The switch *Sleep Timer* |
 | `alarmSwitch` | `true` | The switch *Alarm*, with an alarm time set |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 | `batterySensor` | `true` | The occupancy sensor *Battery Low* |
 | `keepAwake` | `off` | `charging` or `always`: keeps the box from switching itself off after five minutes without playing |
 | `rememberChapter` | `false` | A tonie goes on at the chapter it was last at, even if others were on the box since |
-| `repeat` | `false` | Starts the tonie over each time it has played to its end |
 | `repeatHours` | `3` | 1–5: how long after the last interaction *Repeat* still starts it over |
 
 Without an account there are no boxes, and the log says so.

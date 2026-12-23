@@ -105,13 +105,8 @@
         <label class="form-check-label" for="tb-rememberChapter">Remember last chapter</label>
         <div class="tb-hint">A tonie goes on at the chapter it was last at, even if others were on the box since.</div>
       </div>
-      <div class="form-check mb-0">
-        <input class="form-check-input" id="tb-repeat" type="checkbox">
-        <label class="form-check-label" for="tb-repeat">Repeat</label>
-        <div class="tb-hint">Starts the tonie over each time it has played to its end.</div>
-      </div>
-      <div class="mt-3">
-        <label class="form-label" for="tb-repeatHours">For at most</label>
+      <div class="mb-0">
+        <label class="form-label" for="tb-repeatHours">Repeat for at most</label>
         <select class="form-select" id="tb-repeatHours">
           <option value="1">1 hour</option>
           <option value="2">2 hours</option>
@@ -119,7 +114,7 @@
           <option value="4">4 hours</option>
           <option value="5">5 hours</option>
         </select>
-        <div class="tb-hint">Counted from the last time anyone did something with the box: a tonie put on, a chapter skipped, play. Not the volume.</div>
+        <div class="tb-hint">For the switch Repeat. Counted from the last time anyone did something with the box: a tonie put on, a chapter skipped, play. Not the volume.</div>
       </div>
     </div>
   </div>
@@ -160,6 +155,7 @@
       { key: 'chapterLight', label: 'Expose the chapter light', hint: 'Adds a light whose brightness is how far the story is — 100 % the last chapter. Slide it to jump to a chapter.' },
       { key: 'skipButtons', label: 'Expose next and previous chapter', hint: 'Adds two switches that skip a chapter forward or back, then turn back off on their own.' },
       { key: 'restartButton', label: 'Expose start over', hint: 'Adds a switch that starts the story from the beginning.' },
+      { key: 'repeatSwitch', label: 'Expose repeat', hint: 'Adds a switch that, while on, starts the tonie over each time it has played to its end.' },
       { key: 'sleepTimer', label: 'Expose the sleep timer', hint: 'Adds a switch that starts the box\'s sleep timer, for the length set under Box settings.' },
       { key: 'alarmSwitch', label: 'Expose the alarm', hint: 'Adds a switch that sets the wake-up alarm for the next alarm time set under Box settings — none without one.' },
       { key: 'onlineSensor', label: 'Expose the online sensor', hint: 'Adds an occupancy sensor, free while the box sleeps or is out of Wi-Fi — to start automations.' },
@@ -486,7 +482,7 @@
       config.keepAwake = keepAwake.value;
       changed();
     });
-    // Remember last chapter and Repeat: off unless ticked.
+    // Remember last chapter: off unless ticked.
     for (const key of ['rememberChapter']) {
       const tick = document.getElementById(`tb-${key}`);
       tick.checked = config[key] === true;
@@ -495,16 +491,9 @@
         changed();
       });
     }
-    const repeat = document.getElementById('tb-repeat');
     const repeatHours = document.getElementById('tb-repeatHours');
-    repeat.checked = config.repeat === true;
     repeatHours.value = [1, 2, 3, 4, 5].includes(Number(config.repeatHours)) ? String(config.repeatHours) : '3';
-    repeatHours.disabled = !repeat.checked;
-    repeat.addEventListener('change', () => {
-      config.repeat = repeat.checked;
-      repeatHours.disabled = !repeat.checked;
-      changed();
-    });
+    repeatHours.disabled = config.repeatSwitch === false;
     repeatHours.addEventListener('change', () => {
       config.repeatHours = Number(repeatHours.value);
       changed();
@@ -515,6 +504,7 @@
       const tick = element('input', { type: 'checkbox', className: 'form-check-input', id, checked: config[control.key] !== false });
       tick.addEventListener('change', () => {
         config[control.key] = tick.checked;
+        repeatHours.disabled = config.repeatSwitch === false;
         changed();
       });
       controls.append(

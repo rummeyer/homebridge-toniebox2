@@ -9,7 +9,7 @@ import type { AlarmConfig } from '../src/config.ts';
 import { BoxController } from '../src/controller.ts';
 import { FakeClient } from './fake-client.ts';
 
-const ALL = { chapterLight: true, skipButtons: true, restartButton: true, sleepTimer: true, alarmSwitch: true, onlineSensor: true, batterySensor: true };
+const ALL = { chapterLight: true, skipButtons: true, restartButton: true, repeatSwitch: true, sleepTimer: true, alarmSwitch: true, onlineSensor: true, batterySensor: true };
 const api = { hap } as unknown as API;
 const { Characteristic, Service } = hap;
 
@@ -27,8 +27,8 @@ const get = (accessory: PlatformAccessory, subtype: string, type: typeof hap.Ser
 
 test('every control is there by default, none of the optional ones when left out', () => {
   const subtypes = (a: PlatformAccessory) => a.services.map((s) => s.subtype).filter(Boolean).sort();
-  assert.deepEqual(subtypes(setup().accessory), ['battery-low', 'chapter', 'figure', 'next', 'online', 'playing', 'previous', 'restart', 'sleep-timer', 'volume']);
-  const none = { chapterLight: false, skipButtons: false, restartButton: false, sleepTimer: false, alarmSwitch: false, onlineSensor: false, batterySensor: false };
+  assert.deepEqual(subtypes(setup().accessory), ['battery-low', 'chapter', 'figure', 'next', 'online', 'playing', 'previous', 'repeat', 'restart', 'sleep-timer', 'volume']);
+  const none = { chapterLight: false, skipButtons: false, restartButton: false, repeatSwitch: false, sleepTimer: false, alarmSwitch: false, onlineSensor: false, batterySensor: false };
   assert.deepEqual(subtypes(setup(none).accessory), ['figure', 'playing', 'volume']);
 });
 

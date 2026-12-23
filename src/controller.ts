@@ -166,8 +166,10 @@ export class BoxController {
    * showed — after a restart, the tonie still on the box — rather than 1 % for a moment.
    */
   countingChapters = false;
-  /** Starts the tonie over each time it has played to its end: the setting repeat. */
+  /** Starts the tonie over each time it has played to its end: the switch Repeat. */
   repeat = false;
+  /** Keeps what the switch Repeat was set to, over a restart. */
+  keepRepeat: (on: boolean) => void = () => {};
   /**
    * How long after the last interaction — a command from HomeKit, a tonie put on, a chapter
    * skipped or play at the box; not the volume — repeat still starts the tonie over; none: always.
@@ -382,6 +384,22 @@ export class BoxController {
     this.interactionAt = now;
     if (this.repeat) {
       this.info(`Repeat: ${what} — its hours run anew from now.`);
+    }
+  }
+
+  /** Repeat on or off, box online or not; switched on, its hours run from now. */
+  async setRepeat(on: boolean): Promise<void> {
+    if (on === this.repeat) {
+      return;
+    }
+    this.repeat = on;
+    this.keepRepeat(on);
+    if (on) {
+      this.interacted('switched on');
+    } else {
+      clearTimeout(this.repeatTimer);
+      this.repeatTimer = undefined;
+      this.info('Repeat: switched off.');
     }
   }
 

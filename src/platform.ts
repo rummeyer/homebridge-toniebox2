@@ -224,7 +224,13 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     }
     controller.keepAwake = this.config.keepAwake;
     controller.places = this.places;
-    controller.repeat = this.config.repeat;
+    // As the switch was last set; before it was ever used, as the setting of earlier versions. Without the switch, off.
+    const kept = accessory.context.repeat;
+    controller.repeat = this.config.repeatSwitch && (typeof kept === 'boolean' ? kept : this.config.repeat);
+    controller.keepRepeat = (on) => {
+      accessory.context.repeat = on;
+      this.api.updatePlatformAccessories([accessory]);
+    };
     controller.repeatMs = this.config.repeatHours * 3_600_000;
     controller.warn = (message) => this.log.warn(message);
     controller.info = (message) => this.log.info(message);

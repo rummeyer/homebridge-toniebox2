@@ -9,6 +9,8 @@ export interface Controls {
   skipButtons: boolean;
   /** A switch to start the story over. */
   restartButton: boolean;
+  /** A switch for repeat: the tonie over again each time it has played to its end. */
+  repeatSwitch: boolean;
   /** A switch for the sleep timer. */
   sleepTimer: boolean;
   /** An occupancy sensor for whether the box is online. */
@@ -65,7 +67,7 @@ export interface PlatformConfig extends Controls {
   keepAwake: KeepAwake;
   /** A tonie put on goes on at the chapter it was last at, whatever was on the box since. Off unless set. */
   rememberChapter: boolean;
-  /** Starts the tonie over each time it has played to its end. Off unless set. */
+  /** Repeat as earlier versions had it, a setting: where the switch Repeat starts, until it is first used. */
   repeat: boolean;
   /** How many hours after the last interaction repeat still starts the tonie over. */
   repeatHours: number;
@@ -76,7 +78,7 @@ export interface AlarmConfig extends Alarm {
   time: string;
 }
 
-export const CONTROLS: readonly (keyof Controls)[] = ['chapterLight', 'skipButtons', 'restartButton', 'sleepTimer', 'alarmSwitch', 'onlineSensor', 'batterySensor'];
+export const CONTROLS: readonly (keyof Controls)[] = ['chapterLight', 'skipButtons', 'restartButton', 'repeatSwitch', 'sleepTimer', 'alarmSwitch', 'onlineSensor', 'batterySensor'];
 
 /**
  * Reads the user's config. The boxes are not configured: they are the

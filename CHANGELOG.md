@@ -19,6 +19,12 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
   chapter it was last at, even if others were on the box since. The box itself
   remembers that only for the tonie last on it.
 
+### Changed
+
+- **Repeat is a switch in HomeKit** instead of a setting, one for each box, to
+  change it at any time without a restart. It starts as the setting was, and
+  can be left out like the other controls. How many hours it runs stays a setting.
+
 ### Fixed
 
 - **A tonie taken off is noticed**: the box tells it in a message the plugin

@@ -41,6 +41,12 @@
         "default": true,
         "description": "Adds a switch that starts the story from the beginning."
       },
+      "repeatSwitch": {
+        "title": "Expose repeat",
+        "type": "boolean",
+        "default": true,
+        "description": "Adds a switch that, while on, starts the tonie over each time it has played to its end."
+      },
       "sleepTimer": {
         "title": "Expose the sleep timer",
         "type": "boolean",
@@ -81,12 +87,6 @@
         "type": "boolean",
         "default": false,
         "description": "A tonie goes on at the chapter it was last at, even if others were on the box since."
-      },
-      "repeat": {
-        "title": "Repeat",
-        "type": "boolean",
-        "default": false,
-        "description": "Starts the tonie over each time it has played to its end."
       },
       "repeatHours": {
         "title": "Repeat for at most",

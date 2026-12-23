@@ -169,3 +169,46 @@ test('the boxes count as offline only after a while without the cloud', async (t
   t.mock.timers.tick(OFFLINE_AFTER_MS);
   assert.equal(online(), 0);
 });
+
+test('the switch Repeat: kept over a restart, first as the old setting, usable offline, off when left out', async () => {
+  const start = async (config: Record<string, unknown>, context: Record<string, unknown> = {}) => {
+    const { api, client, platform } = await setup({ ...account, ...config });
+    const accessory = new FakeAccessory('Kids Room', hap.uuid.generate('homebridge-toniebox2:6C1DEB001122'));
+    accessory.context = { boxId: '6C1DEB001122', ...context };
+    platform.configureAccessory(accessory as unknown as PlatformAccessory);
+    api.emit('didFinishLaunching');
+    const on = accessory.getServiceById(hap.Service.Switch as never, 'repeat')?.getCharacteristic(hap.Characteristic.On as never);
+    const state = (change: object) => client.emit('state', '6C1DEB001122', change);
+    return { api, client, accessory, on, state };
+  };
+  const first = await start({});
+  assert.equal(await first.on!.handleGetRequest(), false, 'off at first');
+  first.state({ online: false });
+  await first.on!.handleSetRequest(true);
+  assert.equal(await first.on!.handleGetRequest(), true, 'offline too');
+  assert.equal(first.accessory.context.repeat, true, 'kept');
+  first.api.emit('shutdown');
+
+  const old = await start({ repeat: true });
+  assert.equal(await old.on!.handleGetRequest(), true, 'as the setting was');
+  old.api.emit('shutdown');
+  const used = await start({ repeat: true }, { repeat: false });
+  assert.equal(await used.on!.handleGetRequest(), false, 'the switch, once used, wins');
+  used.api.emit('shutdown');
+
+  const overs = async (config: Record<string, unknown>, context: Record<string, unknown>) => {
+    const box = await start(config, context);
+    box.state({ online: true, figure: true, tonie: '8CC0', contentId: 1673445177, chapter: 14, playing: true, ended: false });
+    await settle();
+    const before = box.client.sent.length;
+    box.state({ ended: true, playing: false, chapter: 1 });
+    await settle();
+    box.api.emit('shutdown');
+    return { sent: box.client.sent.length - before, on: box.on };
+  };
+  assert.ok((await overs({}, { repeat: true })).sent > 0, 'on: started over');
+  assert.equal((await overs({}, { repeat: false })).sent, 0, 'off: left at its end');
+  const without = await overs({ repeatSwitch: false }, { repeat: true });
+  assert.equal(without.on, undefined);
+  assert.equal(without.sent, 0, 'no switch, no repeat');
+});
