@@ -29,9 +29,9 @@ Sign in with your **tonies account**, and each of your Tonieboxen 2 — found
 in the account, nothing else to enter — becomes an accessory in HomeKit: a
 **light** whose brightness is the **volume**, a **light** whose brightness is
 **how far the story is** — slide it to jump to a chapter — a **switch** that
-plays and pauses, switches that **skip a chapter**, **start over**, run the
-**sleep timer** or set the **wake-up alarm**, **sensors** for the tonie on
-the box and for the box being online, and the **battery**. What the box does
+plays and pauses, switches that **skip a chapter**, **start over**, **repeat**
+the story, run the **sleep timer** or set the **wake-up alarm**, **sensors**
+for the tonie on the box and for the box being online, and the **battery**. What the box does
 — a tonie put on, the volume turned at its ears, the battery running low —
 shows in the Home app within a second.
 
@@ -39,6 +39,10 @@ The plugin's own settings page sets what the tonies app sets: the **highest
 volume** on speaker and headphones, the **light ring**, and the same at
 **bedtime** with the **night light** — beside each, what the box has now —
 and the **alarm**: its time, tone, volume and sunrise light.
+
+And it does what the box does not do itself: it can **keep the box awake**, so
+that HomeKit reaches it, have every tonie **go on at its last chapter**, and
+show **how long each tonie was listened to**.
 
 The plugin talks to the box the way the tonies app does: through the
 **tonies cloud**, which the box stays connected to. Nothing to install on the
@@ -181,7 +185,8 @@ at the next restart; one no longer in it is removed.
 
 ## Settings
 
-The plugin has a settings page of its own in the Homebridge UI, in two tabs.
+The plugin has a settings page of its own in the Homebridge UI, in three
+tabs: *Settings*, [Box settings](#box-settings) and [Statistics](#statistics).
 
 **Settings** — your tonies account, and what each box shows in HomeKit:
 *Volume*, *Playback*, *Tonie* and the battery always; the rest each with an
@@ -211,15 +216,16 @@ back to its beginning.
 The switch **Repeat** (off at first) starts the tonie over each time
 it has played to its end — for a story to fall asleep to that does not stop.
 It does so for at most **1 to 5 hours** (3 unless set) after anyone last did
-something with the box: a command from HomeKit, *Repeat* switched on, a tonie put on, a chapter
-skipped or play at the box. The volume does not count, at the box or from
-HomeKit: a child turning it down at night does not keep the story going. When that time is up, a tonie that
-was started over is paused where it is, without playing to its end first.
+something with the box: a command from HomeKit, *Repeat* switched on, a tonie
+put on, a chapter skipped or play at the box. The volume does not count, at the
+box or from HomeKit: a child turning it down at night does not keep the story
+going. When that time is up, a tonie that was started over is paused where it
+is, without playing to its end first.
 A tonie already at its end when Homebridge starts is left as it is.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-dark.png">
-  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-light.png" alt="The Settings tab: the tonies account with its email and password, and below it under HomeKit the boxes Expose the chapter light, Expose next and previous chapter, Expose start over, Expose the sleep timer, Expose the alarm, Expose the online sensor and Expose the low-battery sensor, each ticked, with a line on what it adds" width="760">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-light.png" alt="The Settings tab: the tonies account with its email and password, and below it under HomeKit the boxes Expose the chapter light, Expose next and previous chapter, Expose start over, Expose repeat, Expose the sleep timer, Expose the alarm, Expose the online sensor and Expose the low-battery sensor, each ticked, with a line on what it adds; under Playback Keep awake, only while charging, Remember last chapter, ticked, and Repeat for at most 3 hours" width="760">
 </picture>
 
 In `config.json`:
@@ -332,6 +338,11 @@ The settings page has a **Statistics** tab: how long each tonie was listened
 to, the most heard first. Pointing at a tonie, or tapping it, shows its five
 most heard chapters. The columns are **Today**, the last **7 days** and
 **30 days**, today included, and **Overall**; a click on one sorts by it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/statistics-dark.png">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/statistics-light.png" alt="The Statistics tab: a table of three tonies with their listening time today, over 7 days, over 30 days and overall, the most heard first, and a total; beside the first a bubble with its five most heard chapters" width="760">
+</picture>
 
 It is counted by the plugin from what the box reports, all boxes together, and
 from this plugin's installation on: the tonies cloud has no history. What plays
