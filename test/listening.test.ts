@@ -127,3 +127,16 @@ test('saved when Homebridge stops, and goes on from there; an unreadable file is
   assert.equal(warnings.length, 1);
   assert.equal(await readFile(`${path}.broken`, 'utf8'), '{oops');
 });
+
+test('once Homebridge stops, a save still under way does not write over the last one', async () => {
+  const { path, clock, listening, play } = await setup();
+  play(3);
+  // Under way: the title just found, the tonie taken off.
+  listening.track('b1', { playing: false, tonie: 'AA', contentId: 7, chapter: 1 });
+  await new Promise((r) => setImmediate(r));
+  listening.close();
+  assert.equal(listeningTable(await read(path), new Date(clock.now)).total[0], 180, 'saved by then');
+  await writeFile(path, '{"later":1}');
+  await listening.settled();
+  assert.equal(await readFile(path, 'utf8'), '{"later":1}');
+});

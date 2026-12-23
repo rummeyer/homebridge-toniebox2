@@ -1,8 +1,8 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 
 import type { BoxState } from './client.ts';
 import { errorMessage } from './client.ts';
-import { writeJsonFile } from './files.ts';
 
 /** Where the listening times are kept, beside the settings; read by the settings page too. */
 export const LISTENING_FILE = 'toniebox2-listening.json';
@@ -74,6 +74,10 @@ export class Listening {
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly asked = new Map<number, number>();
   private saving: Promise<void> = Promise.resolve();
+  /** Saves not done yet. */
+  private unsaved = 0;
+  /** Set by close: it has saved all there is, and nothing is written after it. */
+  private closed = false;
   private readonly file: string | undefined;
   private readonly describe: (tonie: string, contentId: number) => Promise<TonieInfo | undefined>;
   private readonly warn: (message: string) => void;
@@ -192,12 +196,20 @@ export class Listening {
 
   private save(): void {
     const file = this.file;
-    if (file) {
+    if (file && !this.closed) {
       this.fold();
+      this.unsaved++;
       // Written one after the other, never two at once.
       this.saving = this.saving
-        .then(() => writeJsonFile(file, this.ledger))
-        .catch((error) => this.warn(`Could not save the listening times: ${errorMessage(error)}`));
+        .then(async () => {
+          await writeFile(`${file}.tmp`, JSON.stringify(this.ledger));
+          // Closed while this was written: what close saved is newer, and stays.
+          if (!this.closed) {
+            renameSync(`${file}.tmp`, file);
+          }
+        })
+        .catch((error) => this.warn(`Could not save the listening times: ${errorMessage(error)}`))
+        .finally(() => this.unsaved--);
     }
   }
 
@@ -205,7 +217,8 @@ export class Listening {
   close(): void {
     clearInterval(this.timer);
     this.timer = undefined;
-    if (this.file && this.playing.size) {
+    this.closed = true;
+    if (this.file && (this.playing.size || this.unsaved)) {
       for (const boxId of this.playing.keys()) {
         this.book(boxId);
       }
