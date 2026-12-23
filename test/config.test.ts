@@ -13,7 +13,6 @@ test('account and every control by default; boxes from an older config are ignor
     settings: {},
     keepAwake: 'off',
     rememberChapter: false,
-    repeat: false,
     repeatHours: 3,
   });
 });
@@ -28,7 +27,6 @@ test('controls switched off stay off, only by false', () => {
     settings: {},
     keepAwake: 'off',
     rememberChapter: false,
-    repeat: false,
     repeatHours: 3,
   });
 });
@@ -73,12 +71,6 @@ test('a setting the settings page unset is null: as if left out', () => {
   assert.deepEqual(config.settings, {});
   assert.equal(config.sleepTimerMinutes, undefined);
   assert.equal(config.alarm, undefined);
-});
-
-test('repeat is off unless set', () => {
-  assert.equal(parseConfig({}).repeat, false);
-  assert.equal(parseConfig({ repeat: 'yes' }).repeat, false);
-  assert.equal(parseConfig({ repeat: true }).repeat, true);
 });
 
 test('repeat hours are 1 to 5, else 3', () => {

@@ -170,7 +170,7 @@ test('the boxes count as offline only after a while without the cloud', async (t
   assert.equal(online(), 0);
 });
 
-test('the switch Repeat: kept over a restart, first as the old setting, usable offline, off when left out', async () => {
+test('the switch Repeat: off at first, kept over a restart, usable offline, off when left out', async () => {
   const start = async (config: Record<string, unknown>, context: Record<string, unknown> = {}) => {
     const { api, client, platform } = await setup({ ...account, ...config });
     const accessory = new FakeAccessory('Kids Room', hap.uuid.generate('homebridge-toniebox2:6C1DEB001122'));
@@ -190,10 +190,10 @@ test('the switch Repeat: kept over a restart, first as the old setting, usable o
   first.api.emit('shutdown');
 
   const old = await start({ repeat: true });
-  assert.equal(await old.on!.handleGetRequest(), true, 'as the setting was');
+  assert.equal(await old.on!.handleGetRequest(), false, 'off, whatever the setting of earlier versions');
   old.api.emit('shutdown');
-  const used = await start({ repeat: true }, { repeat: false });
-  assert.equal(await used.on!.handleGetRequest(), false, 'the switch, once used, wins');
+  const used = await start({}, { repeat: true });
+  assert.equal(await used.on!.handleGetRequest(), true, 'as it was before the restart');
   used.api.emit('shutdown');
 
   const overs = async (config: Record<string, unknown>, context: Record<string, unknown>) => {

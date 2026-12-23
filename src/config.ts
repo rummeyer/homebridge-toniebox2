@@ -67,8 +67,6 @@ export interface PlatformConfig extends Controls {
   keepAwake: KeepAwake;
   /** A tonie put on goes on at the chapter it was last at, whatever was on the box since. Off unless set. */
   rememberChapter: boolean;
-  /** Repeat as earlier versions had it, a setting: where the switch Repeat starts, until it is first used. */
-  repeat: boolean;
   /** How many hours after the last interaction repeat still starts the tonie over. */
   repeatHours: number;
 }
@@ -106,7 +104,6 @@ export function parseConfig(raw: Record<string, unknown>): PlatformConfig {
     settings,
     keepAwake: KEEP_AWAKE.find((mode) => mode === raw.keepAwake) ?? 'off',
     rememberChapter: raw.rememberChapter === true,
-    repeat: raw.repeat === true,
     repeatHours: (REPEAT_HOURS as readonly number[]).includes(Number(raw.repeatHours)) ? Number(raw.repeatHours) : DEFAULT_REPEAT_HOURS,
     ...(sleepTimerMinutes ? { sleepTimerMinutes } : {}),
     ...(alarm ? { alarm } : {}),

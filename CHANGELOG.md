@@ -22,8 +22,9 @@ adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - **Repeat is a switch in HomeKit** instead of a setting, one for each box, to
-  change it at any time without a restart. It starts as the setting was, and
-  can be left out like the other controls. How many hours it runs stays a setting.
+  change it at any time without a restart. It is off at first, also where the
+  setting was on, and can be left out like the other controls. How many hours
+  it runs stays a setting.
 
 ### Fixed
 
