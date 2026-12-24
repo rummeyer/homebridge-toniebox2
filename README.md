@@ -336,12 +336,14 @@ while a tonie still plays.
 
 The settings page has a **Statistics** tab: how long each tonie was listened
 to, the most heard first. Pointing at a tonie, or tapping it, shows its five
-most heard chapters. The columns are **Today**, the last **7 days** and
+most played chapters and how often each was played — a long one does not lead
+for being long. A chapter counts once more than half of it was heard, so one
+skipped does not; a pause does not count it again, hearing it again does. The columns are **Today**, the last **7 days** and
 **30 days**, today included, and **Overall**; a click on one sorts by it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/statistics-dark.png">
-  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/statistics-light.png" alt="The Statistics tab: a table of three tonies with their listening time today, over 7 days, over 30 days and overall, the most heard first, and a total; beside the first a bubble with its five most heard chapters" width="760">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/statistics-light.png" alt="The Statistics tab: a table of three tonies with their listening time today, over 7 days, over 30 days and overall, the most heard first, and a total; beside the first a bubble with its five most played chapters and how often each was played" width="760">
 </picture>
 
 It is counted by the plugin from what the box reports, all boxes together, and

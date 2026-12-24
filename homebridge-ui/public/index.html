@@ -269,7 +269,7 @@
       row.addEventListener('blur', hideBubble);
     }
 
-    /** The tonies by how long they were listened to, in a bubble over each its chapters likewise. */
+    /** The tonies by how long they were listened to, in a bubble over each its chapters by how often they were played. */
     async function showStats() {
       const box = document.getElementById('tb-stats');
       let table;
@@ -294,9 +294,12 @@
             element('td', { textContent: tonie.name }, tonie.title ? [element('small', { textContent: tonie.title })] : []),
             ...cells(tonie.values),
           ]);
-          const chapters = tonie.chapters.filter((chapter) => chapter.values[sortBy] > 0).sort(most).slice(0, TOP_CHAPTERS);
+          const chapters = tonie.chapters
+            .filter((chapter) => chapter.plays[sortBy] > 0)
+            .sort((a, b) => b.plays[sortBy] - a.plays[sortBy] || b.plays[3] - a.plays[3])
+            .slice(0, TOP_CHAPTERS);
           if (chapters.length) {
-            addBubble(row, `Most heard chapters · ${table.periods[sortBy]}`, chapters.map((chapter) => [chapter.name, duration(chapter.values[sortBy])]));
+            addBubble(row, `Most played chapters · ${table.periods[sortBy]}`, chapters.map((chapter) => [chapter.name, `${chapter.plays[sortBy]}×`]));
           }
           body.append(row);
         }

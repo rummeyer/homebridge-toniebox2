@@ -16,6 +16,9 @@ const MAX_GAP_MS = 2 * BOOK_EVERY_MS;
 /** Days older than this are kept as months: the table asks for 30 days at most, or for all. */
 const KEEP_DAYS = 40;
 
+/** A chapter whose length the box did not tell counts as played from here on. */
+const PLAYED_FROM_MS = 30_000;
+
 /** What a content is called is asked again after a day when it was not found. */
 const ASK_AGAIN_MS = 24 * 3_600_000;
 
@@ -37,6 +40,22 @@ interface Heard {
   contents: Record<string, string[]>;
   /** Day (2026-12-22) or month (2026-11) → content ID/chapter → milliseconds. */
   times: Record<string, Record<string, number>>;
+  /** Likewise, how often each chapter was played; none in a file from before 1.10. */
+  plays?: Record<string, Record<string, number>>;
+}
+
+/** A chapter as it is listened to, pauses and all, until another one of the tonie plays. */
+interface Visit {
+  contentId: number;
+  chapter: number;
+  ms: number;
+  /** How often it was counted as played. */
+  plays: number;
+}
+
+/** How often a chapter was played in the time listened to it: once from its half on, twice from one and a half. */
+function playsIn(ms: number, length: number | undefined): number {
+  return length ? Math.floor(ms / length + 0.5) : Number(ms >= PLAYED_FROM_MS);
 }
 
 /** Tonie ID → what was heard of it. */
@@ -64,13 +83,15 @@ export function parseLedger(data: unknown): Ledger {
 }
 
 /**
- * How long each tonie and each of its chapters was listened to, from what the boxes report:
- * summed per day, all boxes together. The titles are looked up once and kept with it.
+ * How long each tonie was listened to and how often each of its chapters was played, from what
+ * the boxes report: summed per day, all boxes together. The titles are looked up once and kept with it.
  */
 export class Listening {
   private ledger: Ledger = {};
   /** What each box plays now, and up to when it is booked. */
-  private readonly playing = new Map<string, { tonie: string; contentId: number; chapter: number; since: number }>();
+  private readonly playing = new Map<string, { tonie: string; contentId: number; chapter: number; length?: number; since: number }>();
+  /** Box and tonie → the chapter it is in: a tonie put back on goes on there, and has not played it anew. */
+  private readonly visits = new Map<string, Visit>();
   private timer: ReturnType<typeof setInterval> | undefined;
   private readonly asked = new Map<number, number>();
   private saving: Promise<void> = Promise.resolve();
@@ -116,7 +137,7 @@ export class Listening {
     this.book(boxId);
     const { tonie, contentId, chapter } = state;
     if (state.playing === true && !state.ended && state.figure !== false && tonie !== undefined && contentId !== undefined && chapter !== undefined) {
-      this.playing.set(boxId, { tonie, contentId, chapter, since: this.now() });
+      this.playing.set(boxId, { tonie, contentId, chapter, length: state.chapterLength, since: this.now() });
       this.timer ??= setInterval(() => this.bookAll(), BOOK_EVERY_MS);
       this.timer.unref?.();
     } else if (this.playing.delete(boxId)) {
@@ -125,6 +146,9 @@ export class Listening {
         this.timer = undefined;
       }
       this.save();
+    }
+    if (state.ended && tonie !== undefined) {
+      this.visits.delete(`${boxId}/${tonie}`);
     }
   }
 
@@ -152,6 +176,18 @@ export class Listening {
     const day = (heard.times[dayKey(new Date(now))] ??= {});
     const key = `${contentId}/${chapter}`;
     day[key] = (day[key] ?? 0) + ms;
+    let visit = this.visits.get(`${boxId}/${tonie}`);
+    if (visit?.contentId !== contentId || visit.chapter !== chapter) {
+      visit = { contentId, chapter, ms: 0, plays: 0 };
+      this.visits.set(`${boxId}/${tonie}`, visit);
+    }
+    visit.ms += ms;
+    const more = playsIn(visit.ms, playing.length) - visit.plays;
+    if (more > 0) {
+      visit.plays += more;
+      const plays = ((heard.plays ??= {})[dayKey(new Date(now))] ??= {});
+      plays[key] = (plays[key] ?? 0) + more;
+    }
     if (!heard.contents[contentId]) {
       void this.ask(tonie, contentId);
     }
@@ -181,14 +217,14 @@ export class Listening {
   /** Adds the days gone by long ago to their months. */
   private fold(): void {
     const oldest = daysBefore(new Date(this.now()), KEEP_DAYS);
-    for (const { times } of Object.values(this.ledger)) {
-      for (const [day, chapters] of Object.entries(times)) {
+    for (const days of Object.values(this.ledger).flatMap(({ times, plays }) => [times, plays ?? {}])) {
+      for (const [day, chapters] of Object.entries(days)) {
         if (day.length > 7 && day < oldest) {
-          const month = (times[day.slice(0, 7)] ??= {});
-          for (const [key, ms] of Object.entries(chapters)) {
-            month[key] = (month[key] ?? 0) + ms;
+          const month = (days[day.slice(0, 7)] ??= {});
+          for (const [key, value] of Object.entries(chapters)) {
+            month[key] = (month[key] ?? 0) + value;
           }
-          delete times[day];
+          delete days[day];
         }
       }
     }
@@ -238,65 +274,67 @@ export class Listening {
   }
 }
 
-/** A row of the table: seconds per period, in the periods' order. */
+/** A tonie: the seconds it was listened to per period, in the periods' order. */
 export interface ListeningRow {
   name: string;
   title?: string;
   values: number[];
+  /** Its chapters, the most played first: how often per period, however long they are. */
+  chapters: { name: string; plays: number[] }[];
 }
 
 export interface ListeningTable {
   periods: string[];
-  /** The tonies, the most heard first, each with its chapters, the most heard first. */
-  rows: (ListeningRow & { chapters: ListeningRow[] })[];
+  /** The tonies, the most heard first. */
+  rows: ListeningRow[];
   total: number[];
 }
 
-/** Less than this overall is not listed: a tonie or chapter only passed by. */
+/** Less than this overall is not listed: a tonie only passed by. */
 const LISTED_FROM_S = 30;
 
 /** The table on the settings page, from the ledger. */
 export function listeningTable(ledger: Ledger, now: Date): ListeningTable {
   const from = [dayKey(now), daysBefore(now, 6), daysBefore(now, 29), ''];
-  const add = (sums: number[], day: string, ms: number) =>
+  const add = (sums: number[], day: string, value: number) =>
     from.forEach((first, i) => {
       // A month — days long gone — counts overall only.
       if (first === '' || (day.length > 7 && day >= first)) {
-        sums[i] += ms;
+        sums[i] += value;
       }
     });
   const seconds = (sums: number[]) => sums.map((ms) => Math.round(ms / 1000));
-  const mostHeard = (a: ListeningRow, b: ListeningRow) => b.values[3] - a.values[3];
   const total = from.map(() => 0);
   const rows = Object.entries(ledger).map(([tonie, heard]) => {
     const sums = from.map(() => 0);
     // By title: the same chapter in another content — recorded anew — is the same.
     const chapters = new Map<string, number[]>();
     for (const [day, times] of Object.entries(heard.times)) {
-      for (const [key, ms] of Object.entries(times)) {
+      for (const ms of Object.values(times)) {
+        add(sums, day, ms);
+        add(total, day, ms);
+      }
+    }
+    for (const [day, plays] of Object.entries(heard.plays ?? {})) {
+      for (const [key, count] of Object.entries(plays)) {
         const [contentId, chapter] = key.split('/');
         const name = heard.contents[contentId]?.[Number(chapter) - 1] || `Chapter ${chapter}`;
         if (!chapters.has(name)) {
           chapters.set(name, from.map(() => 0));
         }
-        add(chapters.get(name)!, day, ms);
-        add(sums, day, ms);
-        add(total, day, ms);
+        add(chapters.get(name)!, day, count);
       }
     }
     return {
       name: heard.name ?? `Tonie ${tonie}`,
       ...(heard.title ? { title: heard.title } : {}),
       values: seconds(sums),
-      chapters: [...chapters]
-        .map(([name, ms]) => ({ name, values: seconds(ms) }))
-        .filter(({ values }) => values[3] >= LISTED_FROM_S)
-        .sort(mostHeard),
+      chapters: [...chapters].map(([name, plays]) => ({ name, plays })).sort((a, b) => b.plays[3] - a.plays[3]),
     };
   });
   return {
     periods: ['Today', '7 days', '30 days', 'Overall'],
-    rows: rows.filter(({ values }) => values[3] >= LISTED_FROM_S).sort(mostHeard),
+    rows: rows.filter(({ values }) => values[3] >= LISTED_FROM_S).sort((a, b) => b.values[3] - a.values[3]),
     total: seconds(total),
   };
 }

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Statistics**: a tonie's chapters go by how often they were played, not by
+  how long: a long chapter no longer leads for being long. A chapter counts once
+  more than half of it was heard. Counted from this version on.
+
 ## [1.9.1] - 2026-12-23
 
 ### Fixed

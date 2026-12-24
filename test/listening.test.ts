@@ -32,10 +32,11 @@ async function setup(start = new Date(2026, 11, 22, 10), describe = async (): Pr
   return { path, clock, listening, play, stop };
 }
 
-test('time per tonie and chapter, with their titles, the most heard first', async () => {
+test('time per tonie, plays per chapter, with their titles, the most first', async () => {
   const { path, clock, play, stop } = await setup();
-  play(2, 1);
+  play(1, 1);
   play(5, 2);
+  play(1, 1);
   await stop();
   clock.now += 60 * MIN;
   play(30, 1, 'BB', 8);
@@ -48,8 +49,8 @@ test('time per tonie and chapter, with their titles, the most heard first', asyn
     title: 'The Lake',
     values: [420, 420, 420, 420],
     chapters: [
-      { name: 'Evening', values: [300, 300, 300, 300] },
-      { name: 'Morning', values: [120, 120, 120, 120] },
+      { name: 'Morning', plays: [2, 2, 2, 2] },
+      { name: 'Evening', plays: [1, 1, 1, 1] },
     ],
   });
   assert.deepEqual(table.total, [2220, 2220, 2220, 2220]);
@@ -71,28 +72,67 @@ test('not counted: paused, ended, taken off, or a gap while the computer slept',
 });
 
 test('today, 7 and 30 days; long ago is kept by month and counts overall', async () => {
-  const { path, clock, play, stop } = await setup(new Date(2026, 9, 5, 10));
+  const { path, clock, listening, play, stop } = await setup(new Date(2026, 9, 5, 10));
   for (const [month, day] of [[9, 5], [10, 25], [11, 16], [11, 22]]) {
     clock.now = new Date(2026, month, day, 10).getTime();
     play(10);
+    listening.track('b1', { playing: false, ended: true, tonie: 'AA' });
     await stop();
   }
   const ledger = await read(path);
   assert.deepEqual(Object.keys(ledger.AA.times).sort(), ['2026-10', '2026-11-25', '2026-12-16', '2026-12-22']);
-  assert.deepEqual(listeningTable(ledger, new Date(clock.now)).rows[0].values, [600, 1200, 1800, 2400]);
+  assert.deepEqual(Object.keys(ledger.AA.plays!).sort(), Object.keys(ledger.AA.times).sort());
+  const [row] = listeningTable(ledger, new Date(clock.now)).rows;
+  assert.deepEqual(row.values, [600, 1200, 1800, 2400]);
+  assert.deepEqual(row.chapters[0].plays, [1, 2, 3, 4]);
 });
 
 test('a chapter of the same title in another content is the same; without titles, by number', () => {
   const day = '2026-12-22';
   const ledger = parseLedger({
-    AA: { name: 'Mine', contents: { 1: ['Song'], 2: ['New', 'Song'] }, times: { [day]: { '1/1': 60_000, '2/2': 60_000, '2/1': 1000 } } },
-    CC: { contents: {}, times: { [day]: { '9/3': 40_000 } } },
+    AA: { name: 'Mine', contents: { 1: ['Song'], 2: ['New', 'Song'] }, times: { [day]: { '1/1': 60_000, '2/2': 60_000, '2/1': 1000 } }, plays: { [day]: { '1/1': 1, '2/2': 2 } } },
+    CC: { contents: {}, times: { [day]: { '9/3': 40_000 } }, plays: { [day]: { '9/3': 1 } } },
+    old: { contents: {}, times: { [day]: { '9/3': 35_000 } } },
     broken: 5,
   });
   const { rows } = listeningTable(ledger, new Date(2026, 11, 22, 12));
-  assert.deepEqual(rows[0].chapters.map((c) => [c.name, c.values[0]]), [['Song', 120]], 'one only passed by is left out');
+  assert.deepEqual(rows[0].chapters.map((c) => [c.name, c.plays[0]]), [['Song', 3]], 'one only passed by is left out');
   assert.equal(rows[1].name, 'Tonie CC');
   assert.equal(rows[1].chapters[0].name, 'Chapter 3');
+  assert.deepEqual(rows[2].chapters, [], 'a file from before plays were counted');
+});
+
+test('a chapter counts once more than half was heard: a skip and a pause do not, hearing it again does', async () => {
+  const { path, clock, listening } = await setup();
+  const at = (chapter: number, chapterLength: number, tonie = 'AA') => ({ playing: true, tonie, contentId: 7, chapter, chapterLength });
+  const hear = (minutes: number, state: ReturnType<typeof at>) => {
+    listening.track('b1', state);
+    for (let i = 0; i < minutes * 2; i++) {
+      clock.now += MIN / 2;
+      listening.track('b1', state);
+    }
+    listening.track('b1', { ...state, playing: false });
+  };
+  const plays = async () => {
+    await new Promise((r) => setImmediate(r));
+    await listening.settled();
+    const row = listeningTable(await read(path), new Date(clock.now)).rows.find((r) => r.name === 'Bear Tales');
+    return Object.fromEntries((row?.chapters ?? []).map((c) => [c.name, c.plays[3]]));
+  };
+  hear(4, at(1, 10 * MIN));
+  assert.deepEqual(await plays(), {}, 'skipped before its half');
+  hear(1, at(2, 2 * MIN));
+  assert.deepEqual(await plays(), { Evening: 1 });
+  hear(6, at(1, 10 * MIN));
+  assert.deepEqual(await plays(), { Evening: 1, Morning: 1 });
+  hear(1, at(1, 2 * MIN, 'BB'));
+  hear(3, at(1, 10 * MIN));
+  assert.deepEqual(await plays(), { Evening: 1, Morning: 1 }, 'paused, or another tonie between: gone on, not again');
+  hear(6, at(1, 10 * MIN));
+  assert.deepEqual(await plays(), { Evening: 1, Morning: 2 }, 'started again within it');
+  listening.track('b1', { ...at(1, 10 * MIN), playing: false, ended: true });
+  hear(5, at(1, 10 * MIN));
+  assert.deepEqual(await plays(), { Evening: 1, Morning: 3 }, 'played to its end, and once more');
 });
 
 test('titles not found are asked again after a day, not each minute', async () => {
