@@ -197,10 +197,10 @@ Under *Playback*, **Keep awake** (off by default) keeps the box from
 switching itself off, which it does five minutes after its last use and
 after which it cannot be reached from HomeKit: **Only while charging**, or
 **Always while on**, which uses more battery and stops below 10 % without a
-charger. While the box is online and plays nothing, the plugin writes the
-brightness of its light ring back unchanged every four minutes; the box counts
-that as use, and it neither sounds nor starts a tonie. A box already off has to
-be woken at its ear first. Found by
+charger. While the box is online and plays nothing, the plugin writes its
+headphone volume limit back unchanged every four minutes; the box counts that
+as use, and it neither sounds, lights up nor starts a tonie. A box already off
+has to be woken at its ear first. After an idea of
 [Storybox Plus](https://github.com/n-schilling/ha-storybox-plus).
 
 **Remember last chapter** (off by default) has a tonie go on at the

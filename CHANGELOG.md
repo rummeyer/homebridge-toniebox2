@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Keep awake**: the light ring no longer lights up every four minutes. The
+  plugin writes the headphone volume limit back instead of the ring's brightness.
+
 ## [1.10.0] - 2026-12-24
 
 ### Changed

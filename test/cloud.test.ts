@@ -227,10 +227,10 @@ test('settings that differ are sent to the box, the rest left alone', async () =
   await cloud.close();
 });
 
-test('keep awake writes the light ring back as the account has it now', async () => {
-  let brightness: number | undefined = 5;
+test('keep awake writes the headphone volume limit back as the account has it now', async () => {
+  let limit: number | undefined = 5;
   const patches: { url: string; body: unknown }[] = [];
-  const box = () => ({ id: 'x', name: 'Kids Room', macAddress: '6c:1d:eb:00:11:22', lightringBrightness: brightness });
+  const box = () => ({ id: 'x', name: 'Kids Room', macAddress: '6c:1d:eb:00:11:22', maxHeadphoneVolume: limit });
   const fetchFn = (async (url: string, init?: RequestInit) => {
     if (init?.method === 'PATCH') {
       patches.push({ url, body: JSON.parse(String(init.body)) });
@@ -243,11 +243,11 @@ test('keep awake writes the light ring back as the account has it now', async ()
   const { cloud } = setup(undefined, fetchFn as unknown as typeof api);
   await assert.rejects(cloud.keepAwake('6C1DEB001122'), /not in the list/);
   await cloud.connect();
-  brightness = 40; // changed in the tonies app since
+  limit = 40; // changed in the tonies app since
   await cloud.keepAwake('6C1DEB001122');
-  assert.deepEqual(patches, [{ url: 'https://api.tonie.cloud/v2/households/h1/tonieboxes/x', body: { lightringBrightness: 40 } }]);
-  brightness = undefined;
-  await assert.rejects(cloud.keepAwake('6C1DEB001122'), /no brightness/);
+  assert.deepEqual(patches, [{ url: 'https://api.tonie.cloud/v2/households/h1/tonieboxes/x', body: { maxHeadphoneVolume: 40 } }]);
+  limit = undefined;
+  await assert.rejects(cloud.keepAwake('6C1DEB001122'), /no headphone volume/);
   assert.equal(patches.length, 1);
   await cloud.close();
 });

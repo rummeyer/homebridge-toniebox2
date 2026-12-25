@@ -133,9 +133,10 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
   }
 
   /**
-   * Writes the brightness of the box's light ring back as it is: the one thing known that the
-   * box counts as use and that is neither heard nor seen. Read first, each time: it may have
-   * been changed in the tonies app.
+   * Writes the box's headphone volume limit back as it is: the box counts a change of its
+   * settings as use, and no other command that is not heard. Not a brightness of its light ring,
+   * by day or at bedtime: either has the ring light up. Read first, each time: it may have been
+   * changed in the tonies app.
    */
   async keepAwake(boxId: string): Promise<void> {
     const path = this.paths.get(normalizeBoxId(boxId));
@@ -143,12 +144,12 @@ export class CloudClient extends EventEmitter<ClientEvents> implements TonieClie
       throw new Error('the box is not in the list of the account');
     }
     const token = await this.options.token();
-    const { lightringBrightness } = currentSettings(((await this.api(path, token)) ?? {}) as Record<string, unknown>);
-    if (lightringBrightness === undefined) {
-      throw new Error('the account tells no brightness of its light ring');
+    const { maxHeadphoneVolume } = currentSettings(((await this.api(path, token)) ?? {}) as Record<string, unknown>);
+    if (maxHeadphoneVolume === undefined) {
+      throw new Error('the account tells no headphone volume limit of it');
     }
-    await this.api(path, token, 'PATCH', { lightringBrightness });
-    this.options.log.debug(`Keep awake: light ring brightness written back, ${lightringBrightness} %.`);
+    await this.api(path, token, 'PATCH', { maxHeadphoneVolume });
+    this.options.log.debug(`Keep awake: headphone volume limit written back, ${maxHeadphoneVolume} %.`);
   }
 
   /**
