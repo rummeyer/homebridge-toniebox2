@@ -56,6 +56,7 @@ box, nothing to open up.
 ## Contents
 
 - [In the Home app](#in-the-home-app)
+  - [As an audio receiver](#as-an-audio-receiver)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Setting up](#setting-up)
@@ -93,6 +94,7 @@ plugin never names them again.
 
 The volume is a light because the Home app has no volume control it shows for
 a speaker of this kind; a light's slider does the job, in automations too.
+The iPhone's remote does have one: see [As an audio receiver](#as-an-audio-receiver).
 
 The box keeps its own limits: the **highest volume** — set in the tonies app
 or under [Box settings](#box-settings) — and the bedtime one, hold whatever
@@ -106,6 +108,30 @@ given to it once it wakes, and the switch **Repeat** go on answering. A sleeping
 be woken from afar, not by the tonies app either: press an ear. A short break
 of the connection to the cloud, a minute's Wi-Fi hiccup, does not count: a box
 counts as offline only after 30 seconds without a connection.
+
+### As an audio receiver
+
+With *Expose as audio receiver* ticked in the [settings](#settings), each box
+is there a second time, as an audio receiver — the kind HomeKit has for
+televisions and amplifiers. It works with the **remote in the iPhone's Control
+Center**:
+
+| On the remote | |
+|---|---|
+| Play/pause, or the middle | Plays and pauses |
+| Left and right | The chapter before, the next chapter |
+| Up and down, or the iPhone's volume buttons | The volume, a step of the box at a time |
+
+Switched on it plays, switched off it pauses, by Siri too.
+
+HomeKit wants such an accessory paired on its own: after the restart, in the
+Home app *Add Accessory* → *More options*, choose the box, and enter the setup
+code from the Homebridge log (*Please add […] manually in Home app*). A name
+of its own keeps Siri from mixing it up with the box's other accessory. The
+box's lights, switches and automations stay as they are.
+
+Turned off again in the settings, it shows as *No Response*: remove it in the
+Home app by hand, as Homebridge cannot.
 
 ### Ideas for automations
 
@@ -225,7 +251,7 @@ A tonie already at its end when Homebridge starts is left as it is.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-dark.png">
-  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-light.png" alt="The Settings tab: the tonies account with its email and password, and below it under HomeKit the boxes Expose the chapter light, Expose next and previous chapter, Expose start over, Expose repeat, Expose the sleep timer, Expose the alarm, Expose the online sensor and Expose the low-battery sensor, each ticked, with a line on what it adds; under Playback Keep awake, only while charging, Remember last chapter, ticked, and Repeat for at most 3 hours" width="760">
+  <img src="https://raw.githubusercontent.com/rummeyer/homebridge-toniebox2/main/docs/screenshots/settings-light.png" alt="The Settings tab: the tonies account with its email and password, and below it under HomeKit the boxes Expose the chapter light, Expose next and previous chapter, Expose start over, Expose repeat, Expose the sleep timer, Expose the alarm, Expose the online sensor, Expose the low-battery sensor and Expose as audio receiver, each ticked, with a line on what it adds; under Playback Keep awake, only while charging, Remember last chapter, ticked, and Repeat for at most 3 hours" width="760">
 </picture>
 
 In `config.json`:
@@ -242,6 +268,7 @@ In `config.json`:
 | `alarmSwitch` | `true` | The switch *Alarm*, with an alarm time set |
 | `onlineSensor` | `true` | The occupancy sensor *Online* |
 | `batterySensor` | `true` | The occupancy sensor *Battery Low* |
+| `audioReceiver` | `false` | Each box a second time, [as an audio receiver](#as-an-audio-receiver) to pair on its own |
 | `keepAwake` | `off` | `charging` or `always`: keeps the box from switching itself off after five minutes without playing |
 | `rememberChapter` | `false` | A tonie goes on at the chapter it was last at, even if others were on the box since |
 | `repeatHours` | `3` | 1–5: how long after the last interaction *Repeat* still starts it over |

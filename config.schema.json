@@ -71,6 +71,12 @@
         "default": true,
         "description": "Adds an occupancy sensor, occupied while the battery is below 10 % and not charging — to start an automation."
       },
+      "audioReceiver": {
+        "title": "Expose as audio receiver",
+        "type": "boolean",
+        "default": false,
+        "description": "Adds each box a second time, as an audio receiver to pair on its own: for the remote in the iPhone's Control Center."
+      },
       "keepAwake": {
         "title": "Keep awake",
         "type": "string",

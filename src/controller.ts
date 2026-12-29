@@ -621,6 +621,12 @@ export class BoxController {
     this.apply({ volume: this.scale.percentOf(level), volumeLevel: level });
   }
 
+  /** The volume so many steps up or down, as the box's ears do. */
+  async stepVolume(steps: number): Promise<void> {
+    const level = this.pendingLevel ?? this.state.volumeLevel ?? this.scale.levelFor(this.state.volume ?? this.lastVolume);
+    await this.setVolume(this.scale.percentOf(Math.max(0, level + steps)));
+  }
+
   /**
    * Gives the box the volume waiting to be sent — not while it sleeps; then
    * once it wakes, rather than the box's own taking its place.

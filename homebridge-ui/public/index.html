@@ -85,6 +85,11 @@
         next restart, and its automations with it.
       </p>
       <div id="tb-controls"></div>
+      <div class="form-check mb-0">
+        <input class="form-check-input" id="tb-audioReceiver" type="checkbox">
+        <label class="form-check-label" for="tb-audioReceiver">Expose as audio receiver</label>
+        <div class="tb-hint">Adds each box a second time, as an audio receiver to pair on its own: for the remote in the iPhone's Control Center.</div>
+      </div>
     </div>
   </div>
 
@@ -485,8 +490,8 @@
       config.keepAwake = keepAwake.value;
       changed();
     });
-    // Remember last chapter: off unless ticked.
-    for (const key of ['rememberChapter']) {
+    // Remember last chapter and the audio receiver: off unless ticked.
+    for (const key of ['rememberChapter', 'audioReceiver']) {
       const tick = document.getElementById(`tb-${key}`);
       tick.checked = config[key] === true;
       tick.addEventListener('change', () => {

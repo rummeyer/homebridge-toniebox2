@@ -17,6 +17,7 @@ import { ChapterLengths } from './lengths.ts';
 import { Listening, LISTENING_FILE } from './listening.ts';
 import type { TonieInfo } from './listening.ts';
 import { Places } from './places.ts';
+import { ReceiverAccessory } from './receiver.ts';
 import { TrackCatalogue } from './tracks.ts';
 
 /** Where the boxes and their settings are noted for the settings page. */
@@ -215,9 +216,11 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
       return;
     }
     let view: BoxAccessory | undefined;
+    let receiver: ReceiverAccessory | undefined;
     const controller = new BoxController(boxId, this.client, (state) => {
       this.listening.track(boxId, state);
       view?.update(state);
+      receiver?.update(state);
     });
     if (this.config.sleepTimerMinutes) {
       controller.sleepTimerSeconds = this.config.sleepTimerMinutes * 60;
@@ -234,7 +237,28 @@ export class Toniebox2Platform implements DynamicPlatformPlugin {
     controller.warn = (message) => this.log.warn(message);
     controller.info = (message) => this.log.info(message);
     view = new BoxAccessory(this.api, accessory, controller, this.config, this.config.alarm, (message) => this.log.warn(message));
+    if (this.config.audioReceiver) {
+      receiver = this.receiver(accessory, boxId, controller);
+    }
     this.boxes.set(boxId, controller);
+  }
+
+  /**
+   * The box as an audio receiver, published as an accessory of its own: the Home app shows only
+   * one per bridge. Homebridge does not cache such an accessory, so the name given to it in the
+   * Home app is kept with the box's.
+   */
+  private receiver(box: PlatformAccessory, boxId: string, controller: BoxController): ReceiverAccessory {
+    const uuid = this.api.hap.uuid.generate(`${PLUGIN_NAME}:${boxId}:receiver`);
+    const accessory = new this.api.platformAccessory(box.displayName, uuid, this.api.hap.Categories.AUDIO_RECEIVER);
+    const name = typeof box.context.receiverName === 'string' ? box.context.receiverName : box.displayName;
+    const receiver = new ReceiverAccessory(this.api, accessory, controller, name, (message) => this.log.warn(message));
+    receiver.keepName = (given) => {
+      box.context.receiverName = given;
+      this.api.updatePlatformAccessories([box]);
+    };
+    this.api.publishExternalAccessories(PLUGIN_NAME, [accessory]);
+    return receiver;
   }
 
   /** Boxes known from before work at once, before the account is asked. */

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-29
+
+### Added
+
+- **Expose as audio receiver** (off by default): each box a second time, as an
+  audio receiver for the remote in the iPhone's Control Center: play and pause,
+  chapters left and right, the volume by the iPhone's buttons. To be paired on
+  its own; its setup code is in the log.
+
 ## [1.10.1] - 2026-12-25
 
 ### Fixed

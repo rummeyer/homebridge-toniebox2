@@ -40,6 +40,12 @@ class FakeApi extends EventEmitter {
   }
 
   updatePlatformAccessories(): void {}
+
+  published: PlatformAccessory[] = [];
+
+  publishExternalAccessories(_plugin: string, accessories: PlatformAccessory[]): void {
+    this.published.push(...accessories);
+  }
 }
 
 class CreativeClient extends FakeClient {
@@ -130,7 +136,6 @@ test('a chapter\'s length the box tells is learned: the chapter light goes by ti
   const file = join(api.storage, 'toniebox2-chapter-lengths.json');
   assert.deepEqual(JSON.parse(await eventually(() => readFile(file, 'utf8'))), { '1673445177': { '7': 60_000 } });
   api.emit('shutdown');
-  void platform;
 });
 
 test('the chapter light keeps what it showed while the chapters are being counted', async () => {
@@ -211,4 +216,32 @@ test('the switch Repeat: off at first, kept over a restart, usable offline, off 
   const without = await overs({ repeatSwitch: false }, { repeat: true });
   assert.equal(without.on, undefined);
   assert.equal(without.sent, 0, 'no switch, no repeat');
+});
+
+test('the audio receiver is published on its own, once, only if asked for, and keeps the name given', async () => {
+  const without = await setup();
+  without.api.emit('didFinishLaunching');
+  without.client.emit('boxes', [BOX]);
+  assert.equal(without.api.published.length, 0);
+
+  const { api, client } = await setup({ ...account, audioReceiver: true });
+  api.emit('didFinishLaunching');
+  client.emit('boxes', [BOX]);
+  client.emit('boxes', [BOX]);
+  assert.equal(api.published.length, 1);
+  const tv = api.published[0].getService(hap.Service.Television as never)!;
+  const name = tv.getCharacteristic(hap.Characteristic.ConfiguredName as never);
+  assert.equal(name.value, 'Kids Room');
+  assert.notEqual(api.published[0].UUID, api.registered[0].UUID);
+  client.emit('state', '6C1DEB001122', { playing: true });
+  assert.equal(tv.getCharacteristic(hap.Characteristic.Active as never).value, 1);
+  await name.handleSetRequest('Story Box');
+  assert.equal(api.registered[0].context.receiverName, 'Story Box');
+  api.emit('shutdown');
+
+  const again = await setup({ ...account, audioReceiver: true });
+  again.platform.configureAccessory(api.registered[0]);
+  again.api.emit('didFinishLaunching');
+  assert.equal(again.api.published[0].getService(hap.Service.Television as never)!.getCharacteristic(hap.Characteristic.ConfiguredName as never).value, 'Story Box');
+  again.api.emit('shutdown');
 });

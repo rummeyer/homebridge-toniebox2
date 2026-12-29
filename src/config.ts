@@ -67,6 +67,8 @@ export interface PlatformConfig extends Controls {
   keepAwake: KeepAwake;
   /** A tonie put on goes on at the chapter it was last at, whatever was on the box since. Off unless set. */
   rememberChapter: boolean;
+  /** Each box as an audio receiver too, an accessory of its own to pair: the iPhone's remote. Off unless set. */
+  audioReceiver: boolean;
   /** How many hours after the last interaction repeat still starts the tonie over. */
   repeatHours: number;
 }
@@ -104,6 +106,7 @@ export function parseConfig(raw: Record<string, unknown>): PlatformConfig {
     settings,
     keepAwake: KEEP_AWAKE.find((mode) => mode === raw.keepAwake) ?? 'off',
     rememberChapter: raw.rememberChapter === true,
+    audioReceiver: raw.audioReceiver === true,
     repeatHours: (REPEAT_HOURS as readonly number[]).includes(Number(raw.repeatHours)) ? Number(raw.repeatHours) : DEFAULT_REPEAT_HOURS,
     ...(sleepTimerMinutes ? { sleepTimerMinutes } : {}),
     ...(alarm ? { alarm } : {}),

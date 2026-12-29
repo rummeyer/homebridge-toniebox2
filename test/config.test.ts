@@ -13,6 +13,7 @@ test('account and every control by default; boxes from an older config are ignor
     settings: {},
     keepAwake: 'off',
     rememberChapter: false,
+    audioReceiver: false,
     repeatHours: 3,
   });
 });
@@ -27,6 +28,7 @@ test('controls switched off stay off, only by false', () => {
     settings: {},
     keepAwake: 'off',
     rememberChapter: false,
+    audioReceiver: false,
     repeatHours: 3,
   });
 });
@@ -92,4 +94,10 @@ test('keep awake: off, only while charging or always', () => {
   assert.equal(parseConfig({ keepAwake: true }).keepAwake, 'off');
   assert.equal(parseConfig({ keepAwake: 'charging' }).keepAwake, 'charging');
   assert.equal(parseConfig({ keepAwake: 'always' }).keepAwake, 'always');
+});
+
+test('the audio receiver only if asked for', () => {
+  assert.equal(parseConfig({}).audioReceiver, false);
+  assert.equal(parseConfig({ audioReceiver: 'yes' }).audioReceiver, false);
+  assert.equal(parseConfig({ audioReceiver: true }).audioReceiver, true);
 });

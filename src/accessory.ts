@@ -25,6 +25,103 @@ interface Binding {
 /** What a binding last told HomeKit while the box was offline: that it does not respond. */
 const NOT_RESPONDING = Symbol('not responding');
 
+/** What an accessory of a box shares, whatever its services: they show the box's state and set it. */
+export abstract class BoundAccessory {
+  protected readonly bindings: Binding[] = [];
+  protected readonly api: API;
+  readonly accessory: PlatformAccessory;
+  protected readonly box: BoxController;
+  private readonly warn: (message: string) => void;
+
+  constructor(api: API, accessory: PlatformAccessory, box: BoxController, warn: (message: string) => void = () => {}) {
+    this.api = api;
+    this.accessory = accessory;
+    this.box = box;
+    this.warn = warn;
+    const { Service, Characteristic } = api.hap;
+    accessory
+      .getService(Service.AccessoryInformation)!
+      .setCharacteristic(Characteristic.Manufacturer, 'tonies')
+      .setCharacteristic(Characteristic.Model, 'Toniebox 2')
+      .setCharacteristic(Characteristic.SerialNumber, box.id);
+  }
+
+  /** Pushes to HomeKit what changed in the box's state; offline, that it does not respond. */
+  update(state: BoxState): void {
+    const offline = state.online === false;
+    for (const binding of this.bindings) {
+      if (offline && !binding.whileOffline) {
+        if (binding.last !== NOT_RESPONDING) {
+          binding.last = NOT_RESPONDING;
+          binding.service.updateCharacteristic(binding.characteristic, this.notResponding());
+        }
+        continue;
+      }
+      // Back online with nothing new to tell — the chapters still being counted: what it showed.
+      const value = binding.value(state) ?? (binding.last === NOT_RESPONDING ? binding.service.getCharacteristic(binding.characteristic).value ?? undefined : undefined);
+      if (value !== undefined && value !== binding.last) {
+        binding.last = value;
+        binding.service.updateCharacteristic(binding.characteristic, value);
+      }
+    }
+  }
+
+  /** Shows a characteristic from the box's state and, given `set`, lets HomeKit change it. */
+  protected bind(
+    service: Service,
+    characteristic: WithUUID<new () => Characteristic>,
+    value: Binding['value'],
+    fallback: CharacteristicValue | undefined,
+    set?: (value: CharacteristicValue) => Promise<void>,
+  ): void {
+    const binding: Binding = { service, characteristic, value, fallback };
+    this.bindings.push(binding);
+    const handle = service.getCharacteristic(characteristic).onGet(() => {
+      if (this.box.state.online === false && !binding.whileOffline) {
+        throw this.notResponding();
+      }
+      const known = binding.value(this.box.state) ?? binding.fallback ?? service.getCharacteristic(characteristic).value;
+      return known ?? 0;
+    });
+    if (set) {
+      // What was asked may not be what the box can do — a chapter's share, a
+      // volume step: once HomeKit has taken the value, it shows the box's own.
+      handle.onSet(async (asked) => {
+        await this.run(service, set, asked);
+        setTimeout(() => {
+          const actual = binding.value(this.box.state);
+          if (actual !== undefined && actual !== asked) {
+            binding.last = actual;
+            service.updateCharacteristic(characteristic, actual);
+          }
+        }, SNAP_BACK_MS);
+      });
+    }
+  }
+
+  /** HomeKit's "not responding", for a box offline. */
+  protected notResponding(): Error {
+    return new this.api.hap.HapStatusError(this.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+  }
+
+  /**
+   * Runs what HomeKit asked. A failure — no connection, a chapter count not
+   * known — is logged here and told to HomeKit as "not responding", rather
+   * than thrown at Homebridge as the plugin's own error.
+   */
+  protected async run(service: Service, action: (value: CharacteristicValue) => Promise<void>, value: CharacteristicValue): Promise<void> {
+    try {
+      await action(value);
+    } catch (error) {
+      const { ConfiguredName } = this.api.hap.Characteristic;
+      const named = service.testCharacteristic(ConfiguredName) ? service.getCharacteristic(ConfiguredName).value : undefined;
+      const name = named || service.displayName || 'Speaker';
+      this.warn(`${this.accessory.displayName}, ${String(name)}: ${errorMessage(error)}`);
+      throw new this.api.hap.HapStatusError(this.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    }
+  }
+}
+
 /**
  * A Toniebox 2 in HomeKit:
  * - a light whose brightness is the volume (the Home app has no usable volume
@@ -42,14 +139,9 @@ const NOT_RESPONDING = Symbol('not responding');
  * the Alarm, which is set while it sleeps and given to it once it wakes, and Repeat, which is
  * the plugin's own.
  */
-export class BoxAccessory {
-  private readonly bindings: Binding[] = [];
+export class BoxAccessory extends BoundAccessory {
   /** The switches that turn themselves off: not responding with the rest while offline. */
   private readonly buttons: { service: Service; offline?: boolean }[] = [];
-  private readonly api: API;
-  readonly accessory: PlatformAccessory;
-  private readonly box: BoxController;
-  private readonly warn: (message: string) => void;
 
   constructor(
     api: API,
@@ -57,22 +149,13 @@ export class BoxAccessory {
     box: BoxController,
     controls: Controls,
     alarm?: AlarmConfig,
-    warn: (message: string) => void = () => {},
+    warn?: (message: string) => void,
   ) {
-    this.api = api;
-    this.accessory = accessory;
-    this.box = box;
-    this.warn = warn;
+    super(api, accessory, box, warn);
     const { Service, Characteristic } = api.hap;
     const { OccupancyDetected, ChargingState, StatusLowBattery } = Characteristic;
     const occupied = (yes: boolean | undefined) =>
       yes === undefined ? undefined : yes ? OccupancyDetected.OCCUPANCY_DETECTED : OccupancyDetected.OCCUPANCY_NOT_DETECTED;
-
-    accessory
-      .getService(Service.AccessoryInformation)!
-      .setCharacteristic(Characteristic.Manufacturer, 'tonies')
-      .setCharacteristic(Characteristic.Model, 'Toniebox 2')
-      .setCharacteristic(Characteristic.SerialNumber, box.id);
 
     const volume = this.service(Service.Lightbulb, 'Volume', 'volume');
     this.bind(volume, Characteristic.On, (s) => (s.volume === undefined ? undefined : s.volume > 0), false, (v) =>
@@ -153,24 +236,10 @@ export class BoxAccessory {
     );
   }
 
-  /** Pushes to HomeKit what changed in the box's state; offline, that it does not respond. */
-  update(state: BoxState): void {
+  /** As every accessory; the switches that turn themselves off with it. */
+  override update(state: BoxState): void {
+    super.update(state);
     const offline = state.online === false;
-    for (const binding of this.bindings) {
-      if (offline && !binding.whileOffline) {
-        if (binding.last !== NOT_RESPONDING) {
-          binding.last = NOT_RESPONDING;
-          binding.service.updateCharacteristic(binding.characteristic, this.notResponding());
-        }
-        continue;
-      }
-      // Back online with nothing new to tell — the chapters still being counted: what it showed.
-      const value = binding.value(state) ?? (binding.last === NOT_RESPONDING ? binding.service.getCharacteristic(binding.characteristic).value ?? undefined : undefined);
-      if (value !== undefined && value !== binding.last) {
-        binding.last = value;
-        binding.service.updateCharacteristic(binding.characteristic, value);
-      }
-    }
     for (const button of this.buttons) {
       if (offline !== Boolean(button.offline)) {
         button.offline = offline;
@@ -180,59 +249,6 @@ export class BoxAccessory {
           button.service.updateCharacteristic(this.api.hap.Characteristic.On, false);
         }
       }
-    }
-  }
-
-  /** Shows a characteristic from the box's state and, given `set`, lets HomeKit change it. */
-  private bind(
-    service: Service,
-    characteristic: WithUUID<new () => Characteristic>,
-    value: Binding['value'],
-    fallback: CharacteristicValue | undefined,
-    set?: (value: CharacteristicValue) => Promise<void>,
-  ): void {
-    const binding: Binding = { service, characteristic, value, fallback };
-    this.bindings.push(binding);
-    const handle = service.getCharacteristic(characteristic).onGet(() => {
-      if (this.box.state.online === false && !binding.whileOffline) {
-        throw this.notResponding();
-      }
-      const known = binding.value(this.box.state) ?? binding.fallback ?? service.getCharacteristic(characteristic).value;
-      return known ?? 0;
-    });
-    if (set) {
-      // What was asked may not be what the box can do — a chapter's share, a
-      // volume step: once HomeKit has taken the value, it shows the box's own.
-      handle.onSet(async (asked) => {
-        await this.run(service, set, asked);
-        setTimeout(() => {
-          const actual = binding.value(this.box.state);
-          if (actual !== undefined && actual !== asked) {
-            binding.last = actual;
-            service.updateCharacteristic(characteristic, actual);
-          }
-        }, SNAP_BACK_MS);
-      });
-    }
-  }
-
-  /** HomeKit's "not responding", for a box offline. */
-  private notResponding(): Error {
-    return new this.api.hap.HapStatusError(this.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
-  }
-
-  /**
-   * Runs what HomeKit asked. A failure — no connection, a chapter count not
-   * known — is logged here and told to HomeKit as "not responding", rather
-   * than thrown at Homebridge as the plugin's own error.
-   */
-  private async run(service: Service, action: (value: CharacteristicValue) => Promise<void>, value: CharacteristicValue): Promise<void> {
-    try {
-      await action(value);
-    } catch (error) {
-      const name = service.getCharacteristic(this.api.hap.Characteristic.ConfiguredName).value ?? service.displayName;
-      this.warn(`${this.accessory.displayName}, ${String(name)}: ${errorMessage(error)}`);
-      throw new this.api.hap.HapStatusError(this.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
     }
   }
 
